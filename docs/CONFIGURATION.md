@@ -361,7 +361,8 @@ aria [-tenant <tenantID>] [-since 24h] [-timezone America/Vancouver]
 
 `-tenant` scopes the review to one customer; omit it for a deployment-wide pass
 across every tenant. `-since` accepts a bare day count (`7d`) or any Go duration
-(`24h`, `90m`), and defaults to `24h`. The console page offers 1h, 24h, 7d
+(`24h`, `90m`), and defaults to `24h`. It accepts at most `30d` (`720h`) and
+rejects a longer window with an error. The console page offers 1h, 24h, 7d
 and 30d, and falls back to 24h for any other value.
 
 ARIA reads the newest 200 entries in a window. When a window holds more, the

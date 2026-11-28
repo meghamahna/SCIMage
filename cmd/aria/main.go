@@ -31,7 +31,7 @@ func main() {
 func run(args []string) error {
 	fs := flag.NewFlagSet("aria", flag.ContinueOnError)
 	tenantID := fs.String("tenant", "", "scope the review to one tenant (all tenants if omitted)")
-	since := fs.String("since", "24h", `how far back to review, e.g. "24h", "7d", or a Go duration`)
+	since := fs.String("since", "24h", fmt.Sprintf(`how far back to review, e.g. "24h", "7d", or a Go duration; at most "%dd"`, maxSinceDays))
 	tz := fs.String("timezone", "", "IANA timezone for the business-hours check (defaults to $ARIA_TIMEZONE, then the host's local zone)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -114,7 +114,8 @@ func run(args []string) error {
 
 // parseSince accepts a bare day count ("7d") alongside anything
 // time.ParseDuration understands, since "how many days back" is a unit an
-// operator thinks in — the same convenience scimage-admin's -expires offers.
+// operator thinks in: the same convenience scimage-admin's -expires offers.
+// The window is capped at aria.MaxWindow, the widest the console offers.
 func parseSince(s string) (time.Duration, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -126,6 +127,10 @@ func parseSince(s string) (time.Duration, error) {
 		if err != nil || n <= 0 {
 			return 0, fmt.Errorf("invalid -since %q", s)
 		}
+		// Checked before multiplying, so a huge count can't overflow into range.
+		if n > maxSinceDays {
+			return 0, sinceTooWide(s)
+		}
 		return time.Duration(n) * 24 * time.Hour, nil
 	}
 
@@ -133,7 +138,16 @@ func parseSince(s string) (time.Duration, error) {
 	if err != nil || d <= 0 {
 		return 0, fmt.Errorf("invalid -since %q", s)
 	}
+	if d > aria.MaxWindow {
+		return 0, sinceTooWide(s)
+	}
 	return d, nil
+}
+
+const maxSinceDays = int(aria.MaxWindow / (24 * time.Hour))
+
+func sinceTooWide(s string) error {
+	return fmt.Errorf("-since %q is longer than the %dd maximum", s, maxSinceDays)
 }
 
 // resolveLocation picks the timezone for the off-hours check: the flag, then

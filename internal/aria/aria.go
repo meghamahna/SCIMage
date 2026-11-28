@@ -35,6 +35,11 @@ const (
 	maxExamples = 5 // representative rows carried per flag, to keep the prompt small
 )
 
+// MaxWindow is the widest window a review may span, in the console and the CLI
+// alike. MarkPartial counts a full batch without a cap, so an unbounded window
+// would let one review scan the whole audit log.
+const MaxWindow = 30 * 24 * time.Hour
+
 // FlagKind names the pattern a Flag reports. Kinds are ordered most-severe
 // first in a Report.
 type FlagKind string

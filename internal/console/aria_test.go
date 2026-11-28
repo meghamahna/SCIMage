@@ -139,6 +139,56 @@ func (f ariaWindowStore) AuditWindowStats(context.Context, string, time.Time, ti
 	return f.inWindow, 1, nil
 }
 
+// windowCountingStore counts the queries that count the reviewed window itself,
+// as opposed to the window before it that the delta badges compare against.
+type windowCountingStore struct {
+	ariaWindowStore
+	prevTotal    int
+	since        time.Time
+	windowCounts int
+}
+
+func (f *windowCountingStore) ListAuditEntriesSince(ctx context.Context, tenantID string, since time.Time) ([]store.AuditEntry, error) {
+	f.since = since
+	return f.ariaWindowStore.ListAuditEntriesSince(ctx, tenantID, since)
+}
+
+func (f *windowCountingStore) CountAuditEntriesSince(ctx context.Context, tenantID string, since time.Time) (int, error) {
+	f.windowCounts++
+	return f.ariaWindowStore.CountAuditEntriesSince(ctx, tenantID, since)
+}
+
+func (f *windowCountingStore) AuditWindowStats(_ context.Context, _ string, start, _ time.Time) (int, int, error) {
+	if start.Before(f.since) {
+		return f.prevTotal, 1, nil
+	}
+	f.windowCounts++
+	return f.inWindow, 1, nil
+}
+
+// A window of exactly MaxPageSize entries is counted once to prove the read was
+// complete; the delta badge reuses the reviewed figures instead of counting the
+// same window again.
+func TestARIAPageCountsFullWindowOnce(t *testing.T) {
+	fake := &windowCountingStore{ariaWindowStore: ariaWindowStore{inWindow: store.MaxPageSize}, prevTotal: store.MaxPageSize / 2}
+	srv, err := NewServer(fake, "test")
+	if err != nil {
+		t.Fatalf("NewServer: %v", err)
+	}
+	rec := httptest.NewRecorder()
+	srv.handleARIA(rec, httptest.NewRequest("GET", "/console/aria?since=24h", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if fake.windowCounts != 1 {
+		t.Errorf("reviewed window counted %d times, want 1", fake.windowCounts)
+	}
+	if !strings.Contains(rec.Body.String(), "100% ↑") { // html/template escapes the "+"
+		t.Error("entries delta badge missing; want +100% against the previous window")
+	}
+}
+
 // The page only reviews the windows it offers, so a crafted since can't make
 // each page load count the whole audit log.
 func TestARIAWindowLimitedToOffered(t *testing.T) {

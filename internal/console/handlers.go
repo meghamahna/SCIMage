@@ -523,12 +523,13 @@ type ariaWindow struct {
 
 // ariaWindows are the only windows the page reviews; any other since falls back
 // to 24h. A full batch is counted uncapped, so an arbitrary window (say 36500d)
-// would let any page load scan the whole audit log.
+// would let any page load scan the whole audit log. The widest is aria.MaxWindow,
+// the bound the CLI enforces too.
 var ariaWindows = []ariaWindow{
 	{"1h", "Last hour", time.Hour},
 	{"24h", "Last 24 hours", 24 * time.Hour},
 	{"7d", "Last 7 days", 7 * 24 * time.Hour},
-	{"30d", "Last 30 days", 30 * 24 * time.Hour},
+	{"30d", "Last 30 days", aria.MaxWindow},
 }
 
 type ariaFlagView struct {
@@ -662,34 +663,31 @@ func (srv *Server) renderARIA(w http.ResponseWriter, r *http.Request, status int
 	srv.render(w, r, status, "aria", pageView{Title: "ARIA", Active: "aria", Data: data})
 }
 
-// attachARIADeltas sets the entries/callers change badges by counting this
-// window against the one immediately before it. The counts are real SQL counts;
-// deltas are cosmetic, so any error just leaves the badges off rather than
-// failing the page. Skipped when the window was truncated, since the displayed
-// count is capped and a comparison would mislead.
+// attachARIADeltas sets the entries/callers change badges by comparing this
+// window against the one immediately before it. An untruncated report read the
+// whole window, so its figures are this window's counts and only the previous
+// window is counted in SQL; counting this one again would repeat the count
+// MarkPartial already ran on a full batch. Deltas are cosmetic, so an error just
+// leaves the badges off rather than failing the page. Skipped when the window
+// was truncated, since the displayed count is capped and a comparison would
+// mislead.
 func (srv *Server) attachARIADeltas(ctx context.Context, in ariaInputs, data *ariaData) {
 	if in.report.Truncated {
 		return
 	}
-	curStart, curEnd := in.report.Since, in.report.Now
-	window := curEnd.Sub(curStart)
+	curStart := in.report.Since
+	window := in.report.Now.Sub(curStart)
 	if window <= 0 {
 		return
 	}
-	prevStart := curStart.Add(-window)
 
-	curTotal, curCallers, err := srv.store.AuditWindowStats(ctx, in.tenantID, curStart, curEnd)
-	if err != nil {
-		slog.Error("aria delta: current window", "error", err)
-		return
-	}
-	prevTotal, prevCallers, err := srv.store.AuditWindowStats(ctx, in.tenantID, prevStart, curStart)
+	prevTotal, prevCallers, err := srv.store.AuditWindowStats(ctx, in.tenantID, curStart.Add(-window), curStart)
 	if err != nil {
 		slog.Error("aria delta: previous window", "error", err)
 		return
 	}
-	data.TotalDelta = computeDelta(curTotal, prevTotal)
-	data.CallersDelta = computeDelta(curCallers, prevCallers)
+	data.TotalDelta = computeDelta(in.report.Total, prevTotal)
+	data.CallersDelta = computeDelta(in.report.Callers, prevCallers)
 }
 
 // renderARIABrief renders just the AI-briefing block, for the fetch that the
