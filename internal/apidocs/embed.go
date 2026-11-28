@@ -1,6 +1,6 @@
 // Package apidocs serves the hand-written OpenAPI spec and a vendored Swagger
 // UI at /docs. Both are embedded in the binary, so the interactive API
-// reference works on a deployment with no outbound network — no CDN, no
+// reference works on a deployment with no outbound network: no CDN, no
 // runtime fetch. The spec and assets live under this package rather than under
 // docs/ because go:embed can only reach files at or below its own directory,
 // and docs/ is otherwise prose.
@@ -24,7 +24,7 @@ var specFS embed.FS
 var uiFS embed.FS
 
 // Handler serves the Swagger UI and the spec under /docs/. Mount it with the
-// "/docs" prefix stripped — no trailing slash, so a stripped path keeps its
+// "/docs" prefix stripped and no trailing slash, so a stripped path keeps its
 // leading slash (".../docs/openapi.yaml" -> "/openapi.yaml") and the inner
 // mux matches it instead of issuing a clean-path redirect:
 //
@@ -36,7 +36,7 @@ var uiFS embed.FS
 func Handler() http.Handler {
 	ui, err := fs.Sub(uiFS, "swaggerui")
 	if err != nil {
-		// Only reachable if the embed path and this string disagree — a
+		// Only reachable if the embed path and this string disagree: a
 		// build-time mistake, not a runtime condition.
 		panic(err)
 	}

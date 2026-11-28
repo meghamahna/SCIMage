@@ -9,7 +9,7 @@ GREEN  := $(ESC)[32m
 YELLOW := $(ESC)[33m
 CYAN   := $(ESC)[36m
 
-.PHONY: help up down stop restart reset ps logs migrate migrate-down migrate-version test run tenant tenant-list token token-list token-revoke attr-register attr-list attr-unregister audit-list aria fmt hooks-install
+.PHONY: help up down stop restart reset ps logs migrate migrate-down migrate-version test run tenant tenant-list token token-list token-revoke console-token console-token-list console-token-revoke attr-register attr-list attr-unregister audit-list aria fmt hooks-install
 
 # Bare `make` shows the command list instead of silently running the first
 # target, which used to be `up`.
@@ -158,8 +158,11 @@ attr-unregister: ## Remove a registered attribute from a tenant
 # Usage: make aria  |  make aria TENANT=tenant_xxx SINCE=7d TZ=America/Vancouver
 # Needs the ARIA_LLM_* variables set (see docs/CONFIGURATION.md#-audit-review-aria)
 # only when the window actually has something to summarise.
+# Only a TZ given on the make command line becomes -timezone. Make also imports
+# the shell's TZ, which would otherwise override ARIA_TIMEZONE; that TZ is the
+# host zone, the fallback after ARIA_TIMEZONE.
 aria: ## Run ARIA, the advisory audit reviewer
-	@scripts/with-env.sh go run ./cmd/aria $(if $(TENANT),-tenant "$(TENANT)") $(if $(SINCE),-since "$(SINCE)") $(if $(TZ),-timezone "$(TZ)")
+	@scripts/with-env.sh go run ./cmd/aria $(if $(TENANT),-tenant "$(TENANT)") $(if $(SINCE),-since "$(SINCE)") $(if $(filter command line,$(origin TZ)),-timezone "$(TZ)")
 
 ##@ Setup
 
