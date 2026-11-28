@@ -38,6 +38,19 @@ const (
 // net/http's 1 MiB default, which would let each connection hold a megabyte.
 const maxHeaderBytes = 64 << 10
 
+// scimServer builds the SCIM listener around h, the root mux.
+func scimServer(addr string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
+	}
+}
+
 // consoleServer builds the admin-console listener, or nil when CONSOLE_ADDR is
 // unset. The console is opt-in: a full-mutation admin surface stays off unless
 // an operator turns it on, and 127.0.0.1:8090 is the recommended value so it
@@ -139,15 +152,7 @@ func run() error {
 
 	root.Handle("/", scim.NewHandler(s, s, s, s).Routes())
 
-	srv := &http.Server{
-		Addr:              addr,
-		Handler:           root,
-		ReadHeaderTimeout: readHeaderTimeout,
-		ReadTimeout:       readTimeout,
-		WriteTimeout:      writeTimeout,
-		IdleTimeout:       idleTimeout,
-		MaxHeaderBytes:    maxHeaderBytes,
-	}
+	srv := scimServer(addr, root)
 
 	// The console is a second listener, separate from the internet-facing SCIM
 	// port so the privileged admin surface never shares a socket with tenant
