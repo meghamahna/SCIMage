@@ -17,7 +17,7 @@ ALTER TABLE tenants ADD COLUMN created_by TEXT;
 -- One row per privileged administrative action, mirroring audit_log's own
 -- discipline: written in the same transaction as the change it describes, so
 -- a tenant or token cannot be created, issued or revoked without a record of
--- who did it and when. tenant_id is the tenant the action is about — for
+-- who did it and when. tenant_id is the tenant the action is about; for
 -- tenant.create that is the row just created, so filtering by tenant_id
 -- always answers "everything administrative that has happened to this
 -- tenant," creation included.

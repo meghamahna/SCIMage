@@ -1,13 +1,24 @@
-# Security Policy
+# 🔒 Security Policy
 
 SCIMage is a SCIM 2.0 provisioning server. It handles user identity data and the
 credentials that guard it, so security is treated as a first-class property of
 the codebase. This document explains how to report a problem and summarizes the
 guarantees the server is built to keep.
 
-## Reporting a vulnerability
+<!-- toc -->
+## 📑 Contents
 
-Please report suspected vulnerabilities privately, not in a public issue.
+- [Reporting a vulnerability](#-reporting-a-vulnerability)
+- [Supported versions](#-supported-versions)
+- [Security model](#-security-model)
+  - [The AI component is advisory only](#-the-ai-component-is-advisory-only)
+- [Operational expectations](#-operational-expectations)
+
+<!-- /toc -->
+
+## 🆘 Reporting a vulnerability
+
+Please report suspected vulnerabilities privately. A public issue would expose the details before a fix exists.
 
 - Use GitHub's **[private vulnerability reporting](https://github.com/meghamahna/SCIMage/security/advisories/new)**
   (Security → Advisories → *Report a vulnerability*).
@@ -21,16 +32,17 @@ credit the reporter unless you ask otherwise.
 There is no bug bounty at this time, but reports are very welcome and taken
 seriously.
 
-## Supported versions
+## 🔖 Supported versions
 
-The project has not yet cut a `1.0.0` release. Until it does, fixes land on the
-default branch, and that is the supported target for a report.
+Version `1.0.0` is released. Fixes land on `main` and in the latest release,
+and those are the supported targets for a report.
 
 | Version | Supported |
 | --- | --- |
-| `main` (unreleased) | ✅ |
+| `1.0.x` | Yes |
+| `main` | Yes |
 
-## Security model
+## 🔐 Security model
 
 These properties are enforced in code and covered by tests.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the mechanisms in full; the
@@ -41,7 +53,8 @@ risks.
   is `scimage_<keyID>_<secret>`; only `sha256(secret)` is stored. Verification
   looks the row up by key id and compares with `crypto/subtle.ConstantTimeCompare`
   against the stored hash, then confirms the token's tenant matches the tenant in
-  the URL. A misconfigured or too-short token fails closed.
+  the URL. A malformed token is rejected before any lookup, and every other
+  failure answers with the same generic `401`.
 - **Authentication is applied by the router itself.** Every path is wrapped in
   the token check, so the whole surface is covered structurally, and an
   unregistered path is rejected the same way as a real one.
@@ -50,8 +63,11 @@ risks.
   gets a `404`.
 - **Every mutation is audited in its own transaction.** The audit row (actor,
   action, resource, target id, timestamp, before/after) commits with the change
-  or not at all. Refusals are recorded too. Privileged CLI actions write an
-  `admin_audit_log` entry the same way.
+  or not at all. Refused mutations are recorded as `denied` entries in a
+  separate best-effort write after any open transaction rolls back. A failed
+  login (`401`) or a rate-limited request (`429`) writes no audit row and logs
+  one warning with the key id. Privileged actions, from the CLI
+  or the console, write an `admin_audit_log` entry the same way.
 - **All payloads are validated against the expected schema before they reach the
   database.**
 - **Outbound webhooks are signed** with HMAC-SHA256 over the timestamp, delivery
@@ -62,7 +78,7 @@ risks.
   block reading `.env`/key files and block commits whose staged diff looks like a
   secret.
 
-### The AI component is advisory only
+### 🤖 The AI component is advisory only
 
 The only AI in this project is **ARIA** (`cmd/aria`), which reads the audit log
 and narrates already-computed activity signals for a human reviewer. It is
@@ -71,7 +87,7 @@ provisioning decision, and it has no path into the auth middleware or any
 mutating code. A change that would wire model output into a decision is a design
 break. Report it as one.
 
-## Operational expectations
+## 🤝 Operational expectations
 
 SCIMage terminates its trust at the process boundary and assumes the operator
 provides the rest of the deployment envelope:

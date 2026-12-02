@@ -93,14 +93,15 @@ func (h *Handler) Routes() http.Handler {
 	// Throttle inside auth, so each authenticated caller has its own budget.
 	// The timeout wraps auth too, so a hung token lookup can't hold a
 	// connection (and this goroutine) open forever. Request logging wraps the
-	// outside, to record what a client actually sent including the calls auth
-	// rejects.
-	return logRequests(withTimeout(requestTimeoutFromEnv())(requireToken(h.tokens)(h.limiter.throttle(mux))))
+	// outside, so calls auth rejects still get a line; the body is captured
+	// inside auth, so only an authenticated caller's body is ever logged.
+	return logRequests(withTimeout(requestTimeoutFromEnv())(requireToken(h.tokens)(captureBody(h.limiter.throttle(mux)))))
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
-	in, body, ok := decodeUser(w, r)
-	if !ok {
+	in, body, refused := decodeUser(w, r)
+	if refused != "" {
+		h.refuseUser(r, store.ActionCreate, "", refused)
 		return
 	}
 
@@ -114,11 +115,14 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	su.ExtendedAttributes = captureExtended(body, registered)
 	created, err := h.store.CreateUser(r.Context(), r.PathValue("tenantID"), &su, h.auditRecord(r))
 	if err != nil {
-		if errors.Is(err, store.ErrDuplicateUserName) {
+		switch {
+		case errors.Is(err, store.ErrDuplicateUserName):
 			writeError(w, http.StatusConflict, "uniqueness", "userName is already in use")
-			return
+		case errors.Is(err, store.ErrDuplicateExternalID):
+			writeError(w, http.StatusConflict, "uniqueness", "externalId is already in use")
+		default:
+			serverError(w, "create user", err)
 		}
-		serverError(w, "create user", err)
 		return
 	}
 
@@ -175,17 +179,19 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) replace(w http.ResponseWriter, r *http.Request) {
-	in, body, ok := decodeUser(w, r)
-	if !ok {
+	tenantID, id := r.PathValue("tenantID"), r.PathValue("id")
+
+	in, body, refused := decodeUser(w, r)
+	if refused != "" {
+		h.refuseUser(r, store.ActionReplace, id, refused)
 		return
 	}
-
-	tenantID, id := r.PathValue("tenantID"), r.PathValue("id")
 
 	// id is readOnly in RFC 7643 §3.1. A body naming a different user is a
 	// client bug worth refusing rather than silently ignoring.
 	if in.ID != "" && in.ID != id {
 		writeError(w, http.StatusBadRequest, "mutability", "id in the body does not match the request path")
+		h.refuseUser(r, store.ActionReplace, id, refusedIDMismatch)
 		return
 	}
 
@@ -204,6 +210,8 @@ func (h *Handler) replace(w http.ResponseWriter, r *http.Request) {
 			notFound(w)
 		case errors.Is(err, store.ErrDuplicateUserName):
 			writeError(w, http.StatusConflict, "uniqueness", "userName is already in use")
+		case errors.Is(err, store.ErrDuplicateExternalID):
+			writeError(w, http.StatusConflict, "uniqueness", "externalId is already in use")
 		default:
 			serverError(w, "update user", err)
 		}
@@ -213,33 +221,42 @@ func (h *Handler) replace(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, shapeUser(fromStoreUser(changed.After, h.baseURL(r)), changed.After.ExtendedAttributes))
 }
 
-// PATCH applies a set of operations to the stored resource. It reads the
-// current row, folds the operations onto it, and writes the result back through
-// the same full-replace path a PUT uses — so a partial update still gets the
-// audit entry and the uniqueness checks.
-//
-// The read and the write are separate statements, so a concurrent change to the
-// same user between them would be overwritten. Provisioning traffic for one user
-// is serial in practice; making this airtight needs the operations applied
-// inside the store's transaction.
+// patchRefusal is a 400 decided inside a store PATCH callback. It travels back
+// through the store's wrapped error so the handler can write it unchanged.
+type patchRefusal struct {
+	scimType, detail string
+}
+
+func (e *patchRefusal) Error() string { return e.detail }
+
+func refuseOps(err error) *patchRefusal {
+	scimType := "invalidValue"
+	if errors.Is(err, errUnsupportedPath) {
+		scimType = "invalidPath"
+	}
+	return &patchRefusal{scimType: scimType, detail: err.Error()}
+}
+
+func writePatchRefusal(w http.ResponseWriter, err error) bool {
+	var refusal *patchRefusal
+	if !errors.As(err, &refusal) {
+		return false
+	}
+	writeError(w, http.StatusBadRequest, refusal.scimType, refusal.detail)
+	return true
+}
+
+// PATCH applies a set of operations to the stored resource and writes the
+// result through the same replace a PUT uses, so a partial update still gets
+// the audit entry and the uniqueness checks. The operations are applied to the
+// row the store has locked, so concurrent PATCHes to one user each see the
+// previous one's result and none is lost.
 func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 	tenantID, id := r.PathValue("tenantID"), r.PathValue("id")
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-
-	var ops PatchOp
-	if err := json.NewDecoder(r.Body).Decode(&ops); err != nil {
-		writeError(w, http.StatusBadRequest, "invalidSyntax", "request body is not valid JSON")
-		return
-	}
-
-	existing, err := h.store.GetUser(r.Context(), tenantID, id)
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			notFound(w)
-			return
-		}
-		serverError(w, "get user for patch", err)
+	ops, refused := decodePatch(w, r)
+	if refused != "" {
+		h.refuseUser(r, store.ActionReplace, id, refused)
 		return
 	}
 
@@ -258,50 +275,54 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	current := fromStoreUser(existing, h.baseURL(r))
-	patched := current
-	// Run the core PATCH when there are core ops, or when there are no
-	// extended ops either — the latter lets applyPatch report an empty
-	// Operations list, so an extended-only patch is the only case that skips it.
-	if len(coreOps.Operations) > 0 || len(extOps) == 0 {
-		patched, err = applyPatch(current, coreOps)
-		if err != nil {
-			scimType := "invalidValue"
-			if errors.Is(err, errUnsupportedPath) {
-				scimType = "invalidPath"
+	base := h.baseURL(r)
+	apply := func(existing *store.User) (*store.User, error) {
+		current := fromStoreUser(existing, base)
+		patched := current
+		// Run the core PATCH when there are core ops, or when there are no
+		// extended ops either. The latter lets applyPatch report an empty
+		// Operations list, so an extended-only patch is the only case that skips it.
+		if len(coreOps.Operations) > 0 || len(extOps) == 0 {
+			p, err := applyPatch(current, coreOps)
+			if err != nil {
+				return nil, refuseOps(err)
 			}
-			writeError(w, http.StatusBadRequest, scimType, err.Error())
+			patched = p
+		}
+
+		if detail := validate(patched); detail != "" {
+			return nil, &patchRefusal{scimType: "invalidValue", detail: detail}
+		}
+
+		newExtended, err := applyExtendedOps(existing.ExtendedAttributes, extOps)
+		if err != nil {
+			return nil, &patchRefusal{scimType: "invalidValue", detail: "an extended attribute value is not valid JSON"}
+		}
+
+		su := toStoreUser(patched)
+		su.ExtendedAttributes = newExtended
+		return &su, nil
+	}
+
+	changed, err := h.store.PatchUser(r.Context(), tenantID, id, apply, h.auditRecord(r))
+	if err != nil {
+		if writePatchRefusal(w, err) {
 			return
 		}
-	}
-
-	if detail := validate(patched); detail != "" {
-		writeError(w, http.StatusBadRequest, "invalidValue", detail)
-		return
-	}
-
-	newExtended, err := applyExtendedOps(existing.ExtendedAttributes, extOps)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalidValue", "an extended attribute value is not valid JSON")
-		return
-	}
-
-	su := toStoreUser(patched)
-	su.ExtendedAttributes = newExtended
-	changed, err := h.store.UpdateUser(r.Context(), tenantID, id, &su, h.auditRecord(r))
-	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
 			notFound(w)
 		case errors.Is(err, store.ErrDuplicateUserName):
 			writeError(w, http.StatusConflict, "uniqueness", "userName is already in use")
+		case errors.Is(err, store.ErrDuplicateExternalID):
+			writeError(w, http.StatusConflict, "uniqueness", "externalId is already in use")
 		default:
 			serverError(w, "patch user", err)
 		}
 		return
 	}
 
-	writeJSON(w, http.StatusOK, shapeUser(fromStoreUser(changed.After, h.baseURL(r)), changed.After.ExtendedAttributes))
+	writeJSON(w, http.StatusOK, shapeUser(fromStoreUser(changed.After, base), changed.After.ExtendedAttributes))
 }
 
 // DELETE is a soft delete: the row survives with active=false.
@@ -321,8 +342,9 @@ func (h *Handler) deactivate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) createGroup(w http.ResponseWriter, r *http.Request) {
-	in, ok := decodeGroup(w, r)
-	if !ok {
+	in, refused := decodeGroup(w, r)
+	if refused != "" {
+		h.refuseGroup(r, store.ActionCreate, "", refused)
 		return
 	}
 
@@ -380,15 +402,17 @@ func (h *Handler) listGroups(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) replaceGroup(w http.ResponseWriter, r *http.Request) {
-	in, ok := decodeGroup(w, r)
-	if !ok {
+	tenantID, id := r.PathValue("tenantID"), r.PathValue("id")
+
+	in, refused := decodeGroup(w, r)
+	if refused != "" {
+		h.refuseGroup(r, store.ActionReplace, id, refused)
 		return
 	}
 
-	tenantID, id := r.PathValue("tenantID"), r.PathValue("id")
-
 	if in.ID != "" && in.ID != id {
 		writeError(w, http.StatusBadRequest, "mutability", "id in the body does not match the request path")
+		h.refuseGroup(r, store.ActionReplace, id, refusedIDMismatch)
 		return
 	}
 
@@ -402,50 +426,43 @@ func (h *Handler) replaceGroup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, shapeGroup(fromStoreGroup(changed.After, h.baseURL(r)), !membersExcluded(r)))
 }
 
-// patchGroup mirrors patch: read the current resource, fold the operations
-// onto it, and write the result back through the same full-replace path a
-// PUT uses — membership included, so a member add/remove gets the same
-// audit entry and uniqueness checks a whole-resource replace does.
+// patchGroup mirrors patch: the operations are folded onto the group the
+// store has locked, membership included, and written through the same replace
+// a PUT uses. Concurrent member adds and removes on one group therefore apply
+// in turn, and a removed member cannot be written back by a stale read.
 func (h *Handler) patchGroup(w http.ResponseWriter, r *http.Request) {
 	tenantID, id := r.PathValue("tenantID"), r.PathValue("id")
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-
-	var ops PatchOp
-	if err := json.NewDecoder(r.Body).Decode(&ops); err != nil {
-		writeError(w, http.StatusBadRequest, "invalidSyntax", "request body is not valid JSON")
+	ops, refused := decodePatch(w, r)
+	if refused != "" {
+		h.refuseGroup(r, store.ActionReplace, id, refused)
 		return
 	}
 
-	existing, err := h.groups.GetGroup(r.Context(), tenantID, id)
-	if err != nil {
-		writeGroupError(w, "get group for patch", err)
-		return
-	}
-
-	patched, err := applyGroupPatch(fromStoreGroup(existing, h.baseURL(r)), ops)
-	if err != nil {
-		scimType := "invalidValue"
-		if errors.Is(err, errUnsupportedPath) {
-			scimType = "invalidPath"
+	base := h.baseURL(r)
+	apply := func(existing *store.Group) (*store.Group, error) {
+		patched, err := applyGroupPatch(fromStoreGroup(existing, base), ops)
+		if err != nil {
+			return nil, refuseOps(err)
 		}
-		writeError(w, http.StatusBadRequest, scimType, err.Error())
-		return
+
+		if detail := validateGroup(patched); detail != "" {
+			return nil, &patchRefusal{scimType: "invalidValue", detail: detail}
+		}
+
+		sg := toStoreGroup(patched)
+		return &sg, nil
 	}
 
-	if detail := validateGroup(patched); detail != "" {
-		writeError(w, http.StatusBadRequest, "invalidValue", detail)
-		return
-	}
-
-	sg := toStoreGroup(patched)
-	changed, err := h.groups.UpdateGroup(r.Context(), tenantID, id, &sg, h.auditRecord(r))
+	changed, err := h.groups.PatchGroup(r.Context(), tenantID, id, apply, h.auditRecord(r))
 	if err != nil {
-		writeGroupError(w, "patch group", err)
+		if !writePatchRefusal(w, err) {
+			writeGroupError(w, "patch group", err)
+		}
 		return
 	}
 
-	writeJSON(w, http.StatusOK, shapeGroup(fromStoreGroup(changed.After, h.baseURL(r)), !membersExcluded(r)))
+	writeJSON(w, http.StatusOK, shapeGroup(fromStoreGroup(changed.After, base), !membersExcluded(r)))
 }
 
 // deleteGroup is a hard delete: unlike Users, the Group schema has no active
@@ -462,7 +479,7 @@ func (h *Handler) deleteGroup(w http.ResponseWriter, r *http.Request) {
 }
 
 // membersExcluded reports whether the request asked to leave members out via
-// excludedAttributes=members — the one exclusion Okta and Entra actually send
+// excludedAttributes=members, the one exclusion Okta and Entra actually send
 // on group reads (to avoid pulling large member lists). The full
 // attributes/excludedAttributes projection grammar isn't implemented; only
 // this member-list suppression is.
@@ -516,10 +533,28 @@ func shapeGroup(g Group, includeMembers bool) json.RawMessage {
 // auditRecord is the caller's identity, resolved by requireToken and read
 // back out of the request context. The store writes the entry inside the
 // mutation's transaction, so there is no path that changes a user without
-// recording it — the same reasoning as Routes applying auth itself.
+// recording it, the same reasoning as Routes applying auth itself.
 func (h *Handler) auditRecord(r *http.Request) store.AuditRecord {
 	id := identityFromContext(r.Context())
 	return store.AuditRecord{ActorToken: id.KeyID, ActorIP: clientIP(r), TenantID: id.TenantID}
+}
+
+// Fixed audit details for the refusals a handler makes before the store sees a
+// request. Never the response's detail, which can echo request input. A PATCH
+// the operations refuse is recorded by the store, so it has none here.
+const (
+	refusedBodyTooLarge  = "request body too large"
+	refusedInvalidBody   = "invalid request body"
+	refusedInvalidSchema = "schema validation failed"
+	refusedIDMismatch    = "id does not match path"
+)
+
+func (h *Handler) refuseUser(r *http.Request, action, targetID, detail string) {
+	h.store.RecordRefusal(r.Context(), h.auditRecord(r), store.ResourceUser, action, targetID, detail)
+}
+
+func (h *Handler) refuseGroup(r *http.Request, action, targetID, detail string) {
+	h.groups.RecordRefusal(r.Context(), h.auditRecord(r), store.ResourceGroup, action, targetID, detail)
 }
 
 // X-Forwarded-For is ignored: it is caller-controlled, and trusting it would
@@ -532,34 +567,34 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// decodeUser writes the error response itself and reports whether the payload
-// is usable. It returns both the typed user and the raw top-level keys, so the
-// extensible-attribute capture can pull registered names the typed struct
-// doesn't model. Unknown fields are otherwise accepted and dropped: real IdPs
-// send externalId, groups and enterprise-extension attributes this server
-// doesn't model.
-func decodeUser(w http.ResponseWriter, r *http.Request) (User, map[string]json.RawMessage, bool) {
+// decodeUser writes the error response itself and, on a refusal, returns its
+// audit detail; "" means the payload is usable. It returns both the typed user
+// and the raw top-level keys, so the extensible-attribute capture can pull
+// registered names the typed struct doesn't model. Unknown fields are
+// otherwise accepted and dropped: real IdPs send externalId, groups and
+// enterprise-extension attributes this server doesn't model.
+func decodeUser(w http.ResponseWriter, r *http.Request) (User, map[string]json.RawMessage, string) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	raw, err := io.ReadAll(r.Body)
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
 			writeError(w, http.StatusRequestEntityTooLarge, "", "request body is too large")
-			return User{}, nil, false
+			return User{}, nil, refusedBodyTooLarge
 		}
 		writeError(w, http.StatusBadRequest, "invalidSyntax", "request body is not valid JSON")
-		return User{}, nil, false
+		return User{}, nil, refusedInvalidBody
 	}
 
 	var u User
 	if err := json.Unmarshal(raw, &u); err != nil {
 		writeError(w, http.StatusBadRequest, "invalidSyntax", "request body is not valid JSON")
-		return User{}, nil, false
+		return User{}, nil, refusedInvalidBody
 	}
 
 	if detail := validate(u); detail != "" {
 		writeError(w, http.StatusBadRequest, "invalidValue", detail)
-		return User{}, nil, false
+		return User{}, nil, refusedInvalidSchema
 	}
 
 	// The typed decode above already proved the body is a JSON object, so this
@@ -567,7 +602,7 @@ func decodeUser(w http.ResponseWriter, r *http.Request) (User, map[string]json.R
 	var body map[string]json.RawMessage
 	_ = json.Unmarshal(raw, &body)
 
-	return u, body, true
+	return u, body, ""
 }
 
 // validate returns an empty string when the payload is acceptable. Extension
@@ -592,17 +627,36 @@ func validate(u User) string {
 		{"name.givenName", given},
 		{"name.familyName", family},
 		{"emails.value", primaryEmail(u.Emails)},
+		{"externalId", strings.TrimSpace(u.ExternalID)},
 	} {
 		if len(f[1]) > maxAttrLen {
-			return f[0] + " exceeds " + strconv.Itoa(maxAttrLen) + " characters"
+			return f[0] + " exceeds " + strconv.Itoa(maxAttrLen) + " bytes"
 		}
 	}
 
 	return ""
 }
 
+// decodePatch mirrors decodeUser for a PATCH body. Schema checks happen when
+// the operations are applied.
+func decodePatch(w http.ResponseWriter, r *http.Request) (PatchOp, string) {
+	var ops PatchOp
+
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	if err := json.NewDecoder(r.Body).Decode(&ops); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, "", "request body is too large")
+			return ops, refusedBodyTooLarge
+		}
+		writeError(w, http.StatusBadRequest, "invalidSyntax", "request body is not valid JSON")
+		return ops, refusedInvalidBody
+	}
+	return ops, ""
+}
+
 // decodeGroup mirrors decodeUser.
-func decodeGroup(w http.ResponseWriter, r *http.Request) (Group, bool) {
+func decodeGroup(w http.ResponseWriter, r *http.Request) (Group, string) {
 	var g Group
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
@@ -610,18 +664,18 @@ func decodeGroup(w http.ResponseWriter, r *http.Request) (Group, bool) {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
 			writeError(w, http.StatusRequestEntityTooLarge, "", "request body is too large")
-			return g, false
+			return g, refusedBodyTooLarge
 		}
 		writeError(w, http.StatusBadRequest, "invalidSyntax", "request body is not valid JSON")
-		return g, false
+		return g, refusedInvalidBody
 	}
 
 	if detail := validateGroup(g); detail != "" {
 		writeError(w, http.StatusBadRequest, "invalidValue", detail)
-		return g, false
+		return g, refusedInvalidSchema
 	}
 
-	return g, true
+	return g, ""
 }
 
 func validateGroup(g Group) string {
@@ -634,16 +688,19 @@ func validateGroup(g Group) string {
 		return "displayName is required"
 	}
 	if len(displayName) > maxAttrLen {
-		return "displayName exceeds " + strconv.Itoa(maxAttrLen) + " characters"
+		return "displayName exceeds " + strconv.Itoa(maxAttrLen) + " bytes"
+	}
+	if len(strings.TrimSpace(g.ExternalID)) > maxAttrLen {
+		return "externalId exceeds " + strconv.Itoa(maxAttrLen) + " bytes"
 	}
 
 	return ""
 }
 
 // writeGroupError maps the Group store's sentinels onto SCIM responses, the
-// same job the switch statements inline in each User handler do — pulled
-// into one function here since every Group handler needs the same three
-// cases (ErrGroupNotFound was ErrNotFound's own error text for Users, but
+// same job the switch statements inline in each User handler do, pulled
+// into one function here since every Group handler needs the same cases
+// (ErrGroupNotFound was ErrNotFound's own error text for Users, but
 // Groups get their own sentinel so a wrapped error reads correctly in logs).
 func writeGroupError(w http.ResponseWriter, op string, err error) {
 	switch {
@@ -651,6 +708,8 @@ func writeGroupError(w http.ResponseWriter, op string, err error) {
 		notFoundGroup(w)
 	case errors.Is(err, store.ErrDuplicateGroupName):
 		writeError(w, http.StatusConflict, "uniqueness", "displayName is already in use")
+	case errors.Is(err, store.ErrDuplicateExternalID):
+		writeError(w, http.StatusConflict, "uniqueness", "externalId is already in use")
 	case errors.Is(err, store.ErrInvalidMember):
 		writeError(w, http.StatusBadRequest, "invalidValue", "members references an unknown or foreign user")
 	default:

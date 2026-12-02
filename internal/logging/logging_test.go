@@ -60,7 +60,7 @@ func TestSetupWritesDatedJSONFile(t *testing.T) {
 		t.Errorf("level = %v, want INFO", got["level"])
 	}
 	if got["answer"] != float64(42) {
-		t.Errorf("answer = %v, want 42 — structured fields should survive", got["answer"])
+		t.Errorf("answer = %v, want 42; structured fields should survive", got["answer"])
 	}
 
 	// The timestamp is what makes a log usable after the fact.

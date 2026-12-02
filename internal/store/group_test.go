@@ -56,7 +56,7 @@ func TestCreateGroup(t *testing.T) {
 		created := createGroup(t, s, tenantID, &Group{DisplayName: name, ExternalID: ptr("ext-1")})
 
 		if created.ID == "" {
-			t.Error("ID is empty — the database should have assigned one")
+			t.Error("ID is empty; the database should have assigned one")
 		}
 		if created.DisplayName != name {
 			t.Errorf("DisplayName = %q, want %q", created.DisplayName, name)
@@ -123,7 +123,7 @@ func TestCreateGroup(t *testing.T) {
 			t.Fatalf("error = %v, want ErrInvalidMember", err)
 		}
 
-		// The name must be free to use again — nothing should have committed.
+		// The name must be free to use again: nothing should have committed.
 		if _, err := s.CreateGroup(ctx, tenantID, &Group{DisplayName: name}, testAudit(tenantID)); err != nil {
 			t.Fatalf("CreateGroup after a rolled-back attempt: %v, want success", err)
 		}
@@ -169,6 +169,54 @@ func TestCreateGroupSameNameDifferentTenants(t *testing.T) {
 	if _, err := s.CreateGroup(context.Background(), tenantB, &Group{DisplayName: name}, testAudit(tenantB)); err != nil {
 		t.Fatalf("CreateGroup(%q) in a different tenant: %v, want success", name, err)
 	}
+}
+
+// Mirrors TestUserDuplicateExternalID: groups have their own externalId index.
+func TestGroupDuplicateExternalID(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	tenantID := newTestTenant(t, s)
+
+	ext := ptr("ext-taken")
+	createGroup(t, s, tenantID, &Group{DisplayName: uniqueGroupName(), ExternalID: ext})
+
+	t.Run("create is refused and audited", func(t *testing.T) {
+		_, err := s.CreateGroup(ctx, tenantID, &Group{DisplayName: uniqueGroupName(), ExternalID: ext}, testAudit(tenantID))
+		if !errors.Is(err, ErrDuplicateExternalID) {
+			t.Fatalf("error = %v, want ErrDuplicateExternalID", err)
+		}
+		assertRefusal(t, s, tenantID, ResourceGroup, ActionCreate, "externalId")
+	})
+
+	t.Run("replace is refused and audited", func(t *testing.T) {
+		mover := createGroup(t, s, tenantID, &Group{DisplayName: uniqueGroupName()})
+
+		_, err := s.UpdateGroup(ctx, tenantID, mover.ID, &Group{DisplayName: mover.DisplayName, ExternalID: ext}, testAudit(tenantID))
+		if !errors.Is(err, ErrDuplicateExternalID) {
+			t.Fatalf("error = %v, want ErrDuplicateExternalID", err)
+		}
+		assertRefusal(t, s, tenantID, ResourceGroup, ActionReplace, "externalId")
+	})
+
+	t.Run("patch is refused and audited", func(t *testing.T) {
+		mover := createGroup(t, s, tenantID, &Group{DisplayName: uniqueGroupName()})
+
+		_, err := s.PatchGroup(ctx, tenantID, mover.ID, func(g *Group) (*Group, error) {
+			g.ExternalID = ext
+			return g, nil
+		}, testAudit(tenantID))
+		if !errors.Is(err, ErrDuplicateExternalID) {
+			t.Fatalf("error = %v, want ErrDuplicateExternalID", err)
+		}
+		assertRefusal(t, s, tenantID, ResourceGroup, ActionReplace, "externalId")
+	})
+
+	t.Run("another tenant may use the same externalId", func(t *testing.T) {
+		other := newTestTenant(t, s)
+		if _, err := s.CreateGroup(ctx, other, &Group{DisplayName: uniqueGroupName(), ExternalID: ext}, testAudit(other)); err != nil {
+			t.Fatalf("CreateGroup in a different tenant: %v, want success", err)
+		}
+	})
 }
 
 func TestGetGroup(t *testing.T) {
@@ -321,7 +369,7 @@ func TestUpdateGroup(t *testing.T) {
 			t.Errorf("ExternalID = %v, want ext-2", after.ExternalID)
 		}
 		if len(after.Members) != 1 || after.Members[0] != u2.ID {
-			t.Errorf("Members = %v, want [%s] — the old member should be gone", after.Members, u2.ID)
+			t.Errorf("Members = %v, want [%s]; the old member should be gone", after.Members, u2.ID)
 		}
 		if !after.UpdatedAt.After(created.UpdatedAt) {
 			t.Errorf("UpdatedAt not advanced: %v -> %v", created.UpdatedAt, after.UpdatedAt)
@@ -374,7 +422,7 @@ func TestUpdateGroup(t *testing.T) {
 			t.Fatalf("GetGroup: %v", err)
 		}
 		if len(got.Members) != 1 || got.Members[0] != u.ID {
-			t.Errorf("Members = %v, want the original [%s] — the failed update should have rolled back", got.Members, u.ID)
+			t.Errorf("Members = %v, want the original [%s]; the failed update should have rolled back", got.Members, u.ID)
 		}
 	})
 
@@ -407,7 +455,7 @@ func TestDeleteGroup(t *testing.T) {
 		}
 
 		if _, err := s.GetGroup(ctx, tenantID, created.ID); !errors.Is(err, ErrGroupNotFound) {
-			t.Errorf("GetGroup after delete: error = %v, want ErrGroupNotFound — the row should be gone", err)
+			t.Errorf("GetGroup after delete: error = %v, want ErrGroupNotFound; the row should be gone", err)
 		}
 
 		var n int
@@ -420,7 +468,7 @@ func TestDeleteGroup(t *testing.T) {
 	})
 
 	// Unlike DeactivateUser, this is not idempotent: there is no `active`
-	// flag to leave false a second time — the row is genuinely gone.
+	// flag to leave false a second time; the row is genuinely gone.
 	t.Run("is not idempotent", func(t *testing.T) {
 		created := createGroup(t, s, tenantID, &Group{DisplayName: uniqueGroupName()})
 

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Fixtures, not credentials — the real signing secret comes from
+// Fixtures, not credentials: the real signing secret comes from
 // SCIM_WEBHOOK_SECRET at runtime. Named "key" rather than "secret" for the same
 // reason handler_test.go says testToken: the staged-diff scanner flags a quoted
 // value assigned to anything called secret, and that check is worth keeping
@@ -85,7 +85,7 @@ func TestVerifyRejects(t *testing.T) {
 			want:   ErrBadSignature,
 		},
 		{
-			// The timestamp is inside the MAC, so restamping invalidates it —
+			// The timestamp is inside the MAC, so restamping invalidates it;
 			// this is what stops a capture from being replayed indefinitely.
 			name:   "a restamped signature",
 			key:    testSigningKey,

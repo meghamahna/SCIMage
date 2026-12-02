@@ -37,7 +37,7 @@ func identityFrom(ctx context.Context) consoleIdentity {
 
 // requireConsoleToken authenticates every console request against an issued
 // console_tokens credential. It accepts the token as an HTTP Basic password
-// (so a browser's own login dialog works — the operator pastes the token
+// (so a browser's own login dialog works: the operator pastes the token
 // there) or as a Bearer header (so curl/scripts work), and compares the
 // secret in constant time, exactly as the SCIM auth path does.
 //
@@ -75,8 +75,8 @@ func authenticateConsole(r *http.Request, tokens ConsoleTokenStore) (consoleIden
 
 	tok, err := tokens.GetConsoleTokenByKeyID(r.Context(), keyID)
 	if err != nil {
-		// A missing key is ordinary and attacker-triggerable; anything else —
-		// the store unreachable, say — is operational and must not vanish
+		// A missing key is ordinary and attacker-triggerable; anything else
+		// (the store unreachable, say) is operational and must not vanish
 		// just because the caller still sees a flat 401.
 		if !errors.Is(err, store.ErrNotFound) {
 			slog.Error("look up console token", "key_id", keyID, "error", err)
@@ -101,7 +101,7 @@ func authenticateConsole(r *http.Request, tokens ConsoleTokenStore) (consoleIden
 
 // consoleCredential pulls the token from either an Authorization: Bearer
 // header or HTTP Basic auth. For Basic, the token can arrive as the password
-// (username ignored — what a browser dialog submits when the operator leaves
+// (username ignored: what a browser dialog submits when the operator leaves
 // the username blank) or as the username (what some clients send when only
 // one field is filled).
 func consoleCredential(r *http.Request) string {

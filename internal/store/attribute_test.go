@@ -49,7 +49,7 @@ func TestRegisterAttribute(t *testing.T) {
 	})
 
 	// A registered value would shadow a typed core attribute on read, so the
-	// core names are refused — case-insensitively, since SCIM names are.
+	// core names are refused, case-insensitively, since SCIM names are.
 	t.Run("a reserved core name is rejected", func(t *testing.T) {
 		for _, name := range []string{"userName", "USERNAME", "id", "emails", "active", "schemas", "meta", "password"} {
 			if _, err := s.RegisterAttribute(ctx, tenantID, name, "string", "op"); !errors.Is(err, ErrReservedAttribute) {

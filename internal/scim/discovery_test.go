@@ -21,7 +21,7 @@ func TestServiceProviderConfig(t *testing.T) {
 		t.Errorf("schemas = %v, want the ServiceProviderConfig schema", cfg.Schemas)
 	}
 	if len(cfg.AuthenticationSchemes) == 0 {
-		t.Error("no authenticationSchemes — a client can't tell how to authenticate")
+		t.Error("no authenticationSchemes; a client can't tell how to authenticate")
 	}
 	if cfg.Meta == nil || cfg.Meta.ResourceType != "ServiceProviderConfig" {
 		t.Errorf("meta = %+v, want resourceType ServiceProviderConfig", cfg.Meta)
@@ -29,7 +29,7 @@ func TestServiceProviderConfig(t *testing.T) {
 }
 
 // The document is a promise. These check it against what the server actually
-// does, so a capability can't be advertised before it works — or stay denied
+// does, so a capability can't be advertised before it works, or stay denied
 // after it does.
 func TestServiceProviderConfigMatchesBehaviour(t *testing.T) {
 	requireDB(t)
@@ -129,7 +129,7 @@ func TestSchemas(t *testing.T) {
 		t.Error("userName.required = false, want true")
 	}
 	if userName.CaseExact {
-		t.Error("userName.caseExact = true, want false — uniqueness is on lower(user_name)")
+		t.Error("userName.caseExact = true, want false; uniqueness is on lower(user_name)")
 	}
 	if userName.Uniqueness != "server" {
 		t.Errorf("userName.uniqueness = %q, want server", userName.Uniqueness)

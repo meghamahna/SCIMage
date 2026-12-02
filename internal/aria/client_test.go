@@ -11,7 +11,7 @@ import (
 )
 
 // The client speaks the OpenAI-compatible chat-completions shape, so the test
-// stands up a server returning that shape rather than mocking the transport —
+// stands up a server returning that shape rather than mocking the transport,
 // the same real-httptest-server approach the webhook dispatcher test uses.
 func TestSummarizeHappyPath(t *testing.T) {
 	var gotAuth, gotPath string

@@ -54,7 +54,7 @@ type Config struct {
 
 // Sized for provisioning traffic: changes arrive in bursts and a receiver that
 // is down is usually down for minutes, not milliseconds. Six attempts on a
-// doubling backoff from 5s spans roughly five minutes of outage.
+// doubling backoff from 5s spans roughly three minutes of outage.
 const (
 	defaultMaxAttempts = 6
 	defaultPoll        = 5 * time.Second
@@ -72,7 +72,7 @@ const (
 )
 
 // ConfigFromEnv reads the webhook settings. It reports false when
-// SCIM_WEBHOOK_URL is unset, which is how change delivery stays optional — a
+// SCIM_WEBHOOK_URL is unset, which is how change delivery stays optional: a
 // deployment that doesn't want webhooks shouldn't have to configure a secret
 // for a dispatcher that never runs.
 //
@@ -96,7 +96,7 @@ func ConfigFromEnv() (Config, bool, error) {
 	case u.Scheme == "https":
 	case u.Scheme == "http" && os.Getenv("SCIM_WEBHOOK_ALLOW_HTTP") == "1":
 		// Scheme, host and path only. url.Redacted masks userinfo but keeps the
-		// query, which can carry a capability token — and this line is written
+		// query, which can carry a capability token, and this line is written
 		// to a log file.
 		slog.Warn("webhook endpoint is plaintext; change events carry user attributes",
 			"url", u.Scheme+"://"+u.Host+u.Path)
@@ -188,10 +188,11 @@ func New(q Queue, cfg Config) *Dispatcher {
 //
 // Leasing only Poll+Timeout would make the lease shorter than the work it
 // covers as soon as a batch has more than one slow row, and the rows still
-// queued behind the current send would come due again — claimed by a second
-// dispatcher, or by this one on its next tick. That double-POSTs the event and,
-// because the attempt is counted at claim time, burns two attempts per real
-// retry, so a delivery dead-letters at roughly half its configured budget.
+// queued behind the current send would come due again and be claimed by a
+// second dispatcher, or by this one on its next tick. That double-POSTs the
+// event and, because the attempt is counted at claim time, burns two attempts
+// per real retry, so a delivery dead-letters at roughly half its configured
+// budget.
 //
 // The trade-off is that a dispatcher which dies mid-batch leaves its rows
 // waiting out the full lease. Delaying a retry is the cheaper failure.
@@ -209,7 +210,7 @@ func (d *Dispatcher) Run(ctx context.Context) {
 	defer ticker.Stop()
 
 	// A zero Retention leaves this channel nil, which blocks forever in the
-	// select — the sweep is simply off, rather than a special case in the loop.
+	// select, so the sweep is simply off, rather than a special case in the loop.
 	var retentionC <-chan time.Time
 	if d.cfg.Retention > 0 {
 		rt := time.NewTicker(d.cfg.RetentionInterval)
@@ -356,7 +357,7 @@ func requestFailure(req *http.Request, err error) error {
 }
 
 // retryable reports whether another attempt could plausibly land. A 4xx other
-// than 408 and 429 means the receiver understood the request and rejected it —
+// than 408 and 429 means the receiver understood the request and rejected it:
 // retrying sends identical bytes to the same endpoint for the same answer, so
 // the delivery goes straight to the dead-letter queue where someone can see it.
 // A 3xx arrives here only because redirects are not followed, and pointing the

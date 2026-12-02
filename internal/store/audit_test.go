@@ -11,7 +11,7 @@ import (
 )
 
 // decodeAuditUser unmarshals a User audit image, failing the test if it's
-// missing or malformed — callers assert on it, so a nil image here means the
+// missing or malformed. Callers assert on it, so a nil image here means the
 // wrong thing was asked for.
 func decodeAuditUser(t *testing.T, raw json.RawMessage) User {
 	t.Helper()
@@ -51,8 +51,8 @@ func countAudit(t *testing.T, s *Store, tenantID string) int {
 }
 
 // newFaultInjectingStore builds a *Store backed by a dedicated, single
-// connection pool, so a session-level setting on it can't leak onto — or be
-// disturbed by — any other test's connection. MaxConns: 1 guarantees every
+// connection pool, so a session-level setting on it can't leak onto (or be
+// disturbed by) any other test's connection. MaxConns: 1 guarantees every
 // Begin() a mutation opens against this pool lands on that one connection,
 // which is what lets a plain session-scoped SET (not SET LOCAL) reach a
 // mutation's own internally-opened transaction: the caller can't wrap it in
@@ -60,13 +60,13 @@ func countAudit(t *testing.T, s *Store, tenantID string) int {
 // and the store methods don't accept an external pgx.Tx.
 //
 // Closing the pool at test end tears down that one connection outright, so
-// the setting never has to be reset — nothing else was ever able to see it.
+// the setting never has to be reset: nothing else was ever able to see it.
 func newFaultInjectingStore(t *testing.T) *Store {
 	t.Helper()
 
 	dsn, err := DSNFromEnv()
 	if err != nil {
-		t.Skipf("no database configured — run `make test` (%v)", err)
+		t.Skipf("no database configured; run `make test` (%v)", err)
 	}
 
 	cfg, err := pgxpool.ParseConfig(dsn)
@@ -89,7 +89,7 @@ func newFaultInjectingStore(t *testing.T) *Store {
 // audit_log_fault_injection (migrations/000009) raises on insert while this
 // session's scimage.simulate_audit_failure flag is set, forcing the entry
 // insert to fail so the mutation has to roll back rather than commit
-// unrecorded — with no footprint outside this test's own connection.
+// unrecorded, with no footprint outside this test's own connection.
 func TestMutationRollsBackWhenAuditFails(t *testing.T) {
 	s := newFaultInjectingStore(t)
 	ctx := context.Background()
@@ -103,7 +103,7 @@ func TestMutationRollsBackWhenAuditFails(t *testing.T) {
 		name := uniqueUserName()
 
 		if _, err := s.CreateUser(ctx, tenantID, &User{UserName: name, Active: true}, testAudit(tenantID)); err == nil {
-			t.Fatal("CreateUser succeeded despite the injected audit failure — the mutation was not rolled back")
+			t.Fatal("CreateUser succeeded despite the injected audit failure; the mutation was not rolled back")
 		}
 
 		var n int
@@ -112,7 +112,7 @@ func TestMutationRollsBackWhenAuditFails(t *testing.T) {
 			t.Fatalf("count users: %v", err)
 		}
 		if n != 0 {
-			t.Errorf("found %d rows for %q — the create committed without an audit entry", n, name)
+			t.Errorf("found %d rows for %q; the create committed without an audit entry", n, name)
 		}
 	})
 }
@@ -222,7 +222,7 @@ func TestAuditEntryWrittenWithMutation(t *testing.T) {
 			t.Errorf("result = %q, want %q", got.Result, ResultDenied)
 		}
 		if got.Detail == "" {
-			t.Error("detail is empty — a refusal should say why")
+			t.Error("detail is empty; a refusal should say why")
 		}
 		if got.Before != nil || got.After != nil {
 			t.Errorf("before/after = %+v/%+v, want neither on a refusal", got.Before, got.After)
@@ -298,6 +298,47 @@ func TestGroupAuditEntryWrittenWithMutation(t *testing.T) {
 	})
 }
 
+// A client that hangs up on its refusal cancels the request context; the row
+// must still land.
+func TestRecordRefusalOutlivesACancelledContext(t *testing.T) {
+	s := newTestStore(t)
+	tenantID := newTestTenant(t, s)
+	before := countAudit(t, s, tenantID)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s.RecordRefusal(ctx, testAudit(tenantID), ResourceUser, ActionCreate, "", "invalid request body")
+
+	if after := countAudit(t, s, tenantID); after != before+1 {
+		t.Fatalf("audit rows went %d -> %d, want one more for the refusal", before, after)
+	}
+}
+
+// On a one-connection pool, a refusal written while its transaction still held
+// the connection (and the row lock) could never get one. It must give both back
+// first.
+func TestInTransactionRefusalReleasesItsConnectionFirst(t *testing.T) {
+	s := newFaultInjectingStore(t)
+	tenantID := newTestTenant(t, s)
+	existing := createUser(t, s, tenantID, &User{UserName: uniqueUserName(), Active: true})
+	target := createUser(t, s, tenantID, &User{UserName: uniqueUserName(), Active: true})
+	before := countAudit(t, s, tenantID)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*refusalAuditTimeout)
+	defer cancel()
+	_, err := s.UpdateUser(ctx, tenantID, target.ID, &User{UserName: existing.UserName, Active: true}, testAudit(tenantID))
+	if !errors.Is(err, ErrDuplicateUserName) {
+		t.Fatalf("UpdateUser = %v, want ErrDuplicateUserName", err)
+	}
+
+	if after := countAudit(t, s, tenantID); after != before+1 {
+		t.Fatalf("audit rows went %d -> %d, want one more for the refusal", before, after)
+	}
+	if got := entriesFor(t, s, tenantID)[0]; got.Result != ResultDenied || got.Detail != "duplicate userName" {
+		t.Errorf("entry = %s %q, want denied \"duplicate userName\"", got.Result, got.Detail)
+	}
+}
+
 func entriesFor(t *testing.T, s *Store, tenantID string) []AuditEntry {
 	t.Helper()
 
@@ -312,7 +353,7 @@ func entriesFor(t *testing.T, s *Store, tenantID string) []AuditEntry {
 }
 
 // ListAuditEntriesSince windows by time and, with an empty tenantID, spans
-// every tenant — the deployment-wide review ARIA runs. A set tenantID keeps
+// every tenant: the deployment-wide review ARIA runs. A set tenantID keeps
 // the same isolation ListAuditEntries holds.
 func TestListAuditEntriesSince(t *testing.T) {
 	s := newTestStore(t)
@@ -366,6 +407,59 @@ func TestListAuditEntriesSince(t *testing.T) {
 			t.Errorf("cutoff an hour ahead returned %d entries, want 0", len(entries))
 		}
 	})
+}
+
+// CountAuditEntriesSince counts exactly the rows ListAuditEntriesSince reads,
+// minus the cap: ARIA compares the two to tell a full window from a cut one.
+func TestCountAuditEntriesSince(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	tenantA := newTestTenant(t, s)
+	tenantB := newTestTenant(t, s)
+
+	createUser(t, s, tenantA, &User{UserName: uniqueUserName(), Active: true})
+	createUser(t, s, tenantA, &User{UserName: uniqueUserName(), Active: true})
+	createUser(t, s, tenantB, &User{UserName: uniqueUserName(), Active: true})
+
+	all, err := s.ListAuditEntriesSince(ctx, tenantA, time.Unix(0, 0))
+	if err != nil {
+		t.Fatalf("ListAuditEntriesSince: %v", err)
+	}
+	newest := all[0].At
+
+	// Both tenants are fresh and each createUser writes one audit_log row
+	// (tenant creation goes to admin_audit_log), so the counts are exact. The
+	// absolute want catches a broken tenant clause, which would widen the list
+	// and the count together.
+	tests := []struct {
+		name   string
+		tenant string
+		since  time.Time
+		want   int
+	}{
+		{"whole history, other tenants excluded", tenantA, time.Unix(0, 0), 2},
+		{"other tenant's whole history", tenantB, time.Unix(0, 0), 1},
+		{"rows before since excluded", tenantA, newest, 1},
+		{"future cutoff", tenantA, time.Now().Add(time.Hour), 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			entries, err := s.ListAuditEntriesSince(ctx, tc.tenant, tc.since)
+			if err != nil {
+				t.Fatalf("ListAuditEntriesSince: %v", err)
+			}
+			got, err := s.CountAuditEntriesSince(ctx, tc.tenant, tc.since)
+			if err != nil {
+				t.Fatalf("CountAuditEntriesSince: %v", err)
+			}
+			if got != tc.want {
+				t.Errorf("count = %d, want %d", got, tc.want)
+			}
+			if got != len(entries) {
+				t.Errorf("count = %d, want %d (the rows the list reads)", got, len(entries))
+			}
+		})
+	}
 }
 
 // A tenant's audit history is invisible to another tenant's review, the same

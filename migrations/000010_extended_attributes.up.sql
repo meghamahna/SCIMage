@@ -1,7 +1,7 @@
 -- Extensible attributes: an operator can register extra attribute names a
--- tenant's identity provider sends — known SCIM attributes this server
--- doesn't model as typed columns (displayName, title, phoneNumbers, the
--- enterprise extension, …) or fully custom fields — and have them captured
+-- tenant's identity provider sends (known SCIM attributes this server
+-- doesn't model as typed columns, like displayName, title, phoneNumbers and
+-- the enterprise extension, or fully custom fields) and have them captured
 -- and returned rather than dropped. The captured values live in one JSONB
 -- column, so adding an attribute is config, not a schema change.
 

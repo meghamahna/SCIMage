@@ -29,7 +29,7 @@ type pageView struct {
 }
 
 // render executes the named page template into the shared layout. It's a
-// two-pass render — page into a buffer, then the buffer into the layout — so
+// two-pass render (page into a buffer, then the buffer into the layout), so
 // each page can define its own top-level template without the name collisions
 // a single shared "content" block would cause.
 //
@@ -38,7 +38,7 @@ type pageView struct {
 func (srv *Server) render(w http.ResponseWriter, r *http.Request, status int, page string, view pageView) {
 	view.Identity = identityFrom(r.Context())
 	view.EnvLabel = srv.env
-	view.CSRF = srv.csrf.token(time.Now())
+	view.CSRF = srv.csrf.token(view.Identity.KeyID, time.Now())
 	view.RenderedAt = time.Now()
 	view.ARIAEnabled = aria.Enabled()
 

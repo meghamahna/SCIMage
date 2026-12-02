@@ -1,8 +1,8 @@
 package webhook
 
 // The dispatcher is driven against a real httptest receiver and a fake queue.
-// The receiver is real because the things worth checking here — what a
-// signature covers, which status codes retry, whether a redirect is followed —
+// The receiver is real because the things worth checking here (what a
+// signature covers, which status codes retry, whether a redirect is followed)
 // are properties of an actual HTTP exchange.
 
 import (
@@ -164,7 +164,7 @@ func TestDeliverySendsASignedRequestAndMarksItDelivered(t *testing.T) {
 	}
 
 	// The signature has to verify over exactly the bytes and headers the
-	// receiver read — that is the whole contract.
+	// receiver read; that is the whole contract.
 	sig := got.Header.Get(SignatureHeader)
 	if err := Verify(testSigningKey, sig, 7, store.EventUserDeactivated, body, signedAt, testTolerance); err != nil {
 		t.Errorf("receiver could not verify the signature: %v", err)

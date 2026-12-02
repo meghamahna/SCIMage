@@ -24,7 +24,7 @@ func extendedRoutes(t *testing.T) http.Handler {
 // flagOffRoutes builds a handler with the pass-through explicitly off. The
 // flag-off subtest asserts against this rather than the shared package
 // handler, whose `extended` value depends on SCIM_EXTENDED_ATTRIBUTES in the
-// environment `make test` loads from .env — ambient state a local dev setup
+// environment `make test` loads from .env: ambient state a local dev setup
 // can flip without touching this test.
 func flagOffRoutes(t *testing.T) http.Handler {
 	t.Helper()
@@ -112,7 +112,7 @@ func TestExtendedAttributes(t *testing.T) {
 			t.Errorf("displayName = %v, want Dana Scully", m["displayName"])
 		}
 		if _, ok := m["title"]; ok {
-			t.Error("title was returned, but it is not registered — it should be dropped")
+			t.Error("title was returned, but it is not registered; it should be dropped")
 		}
 		ent, ok := m[enterpriseURN].(map[string]any)
 		if !ok || ent["department"] != "X-Files" {
@@ -180,7 +180,7 @@ func TestExtendedAttributes(t *testing.T) {
 	})
 
 	// The flag-off guarantee: with h.extended explicitly false, a registered
-	// attribute is ignored — exactly today's behaviour.
+	// attribute is ignored, exactly today's behaviour.
 	t.Run("with the feature off, a registered attribute is dropped", func(t *testing.T) {
 		off := flagOffRoutes(t)
 		body := `{"schemas":["` + userSchema + `"],"userName":"` + uniqueUserName() + `","displayName":"ignored"}`

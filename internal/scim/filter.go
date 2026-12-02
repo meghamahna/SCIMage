@@ -9,7 +9,7 @@ import (
 )
 
 // SCIM defines a full filter grammar (RFC 7644 §3.4.2.2). This server supports
-// one shape of it — `attribute eq "value"` on userName or externalId — because
+// one shape of it, `attribute eq "value"` on userName or externalId, because
 // that is what identity providers send to reconcile a user they may already
 // have provisioned, and it maps onto an indexed lookup.
 //

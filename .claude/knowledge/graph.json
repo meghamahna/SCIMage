@@ -1,0 +1,3684 @@
+{
+ "version": 1,
+ "nodes": [
+  {
+   "id": "api-console-routes",
+   "kind": "api",
+   "title": "Console HTTP routes (/console)",
+   "summary": "Read pages under GET /console/*, mutations under POST /console/* with CSRF; all but static need a console token and an allowlisted Host",
+   "tags": [
+    "routes",
+    "endpoints",
+    "api",
+    "console routes",
+    "pages",
+    "replay",
+    "narrate",
+    "aria",
+    "webhooks",
+    "tenants",
+    "tokens",
+    "attributes",
+    "audit",
+    "ARIA window",
+    "since",
+    "30d",
+    "issue token",
+    "revoke token"
+   ],
+   "sources": [
+    "internal/console/server.go:125-154",
+    "internal/console/handlers.go:47-70",
+    "internal/console/handlers.go:201-228",
+    "internal/console/handlers.go:429-433",
+    "internal/console/handlers.go:524-541",
+    "internal/console/handlers.go:596-622",
+    "internal/console/handlers.go:725-770",
+    "internal/console/handlers.go:900-920"
+   ],
+   "file": ".claude/knowledge/nodes/api-console-routes.md"
+  },
+  {
+   "id": "api-env-vars",
+   "kind": "api",
+   "title": "Environment variables",
+   "summary": "Catalogue of env var names grouped by purpose (database, server, console, rate limit, logging, webhooks, ARIA, tooling); names and defaults only; docs/CONFIGURATION.md is the authoritative reference",
+   "tags": [
+    "env",
+    "environment variables",
+    "config",
+    "configuration",
+    ".env",
+    ".env.example",
+    "settings",
+    "POSTGRES_USER",
+    "POSTGRES_PORT",
+    "DATABASE_URL",
+    "SCIM_ADDR",
+    "SCIM_WEBHOOK",
+    "CONSOLE_ADDR",
+    "CONSOLE_ALLOWED_HOSTS",
+    "ARIA_LLM",
+    "ARIA_TIMEZONE",
+    "TZ",
+    "LOG_DIR",
+    "flags",
+    "defaults"
+   ],
+   "sources": [
+    "docs/CONFIGURATION.md:1-8",
+    "docs/CONFIGURATION.md:98-100",
+    "docs/CONFIGURATION.md:151-158",
+    "docs/CONFIGURATION.md:219-223",
+    "docs/CONFIGURATION.md:251-287",
+    "docs/CONFIGURATION.md:341",
+    "docs/CONFIGURATION.md:363-365",
+    ".env.example:1-96",
+    "docker-compose.yml:10",
+    "scripts/with-env.sh:6-19",
+    "internal/store/store.go:51-55",
+    "internal/store/store.go:63-72",
+    "internal/store/store.go:104-113",
+    "internal/store/store.go:133-150",
+    ".gitignore:2-4",
+    "Makefile:161-165"
+   ],
+   "file": ".claude/knowledge/nodes/api-env-vars.md"
+  },
+  {
+   "id": "api-scim-errors",
+   "kind": "api",
+   "title": "SCIM error responses",
+   "summary": "Shape of SCIM error bodies, scimType values in use, and which status each failure maps to",
+   "tags": [
+    "errors",
+    "scimType",
+    "error response",
+    "400",
+    "401",
+    "404",
+    "405",
+    "409",
+    "413",
+    "429",
+    "500",
+    "invalidValue",
+    "invalidPath",
+    "invalidFilter",
+    "invalidSyntax",
+    "uniqueness",
+    "mutability",
+    "tooMany",
+    "externalId",
+    "duplicate",
+    "256"
+   ],
+   "sources": [
+    "internal/scim/handler.go:101-131",
+    "internal/scim/handler.go:181-216",
+    "internal/scim/handler.go:232-246",
+    "internal/scim/handler.go:290-300",
+    "internal/scim/handler.go:576-612",
+    "internal/scim/handler.go:642-696",
+    "internal/scim/handler.go:707-790",
+    "internal/scim/models.go:14-17",
+    "internal/scim/models.go:120",
+    "internal/scim/mapper.go:14",
+    "internal/scim/mapper.go:87",
+    "internal/scim/ratelimit.go:103-104",
+    "internal/scim/auth.go:61-62"
+   ],
+   "file": ".claude/knowledge/nodes/api-scim-errors.md"
+  },
+  {
+   "id": "api-scim-filter",
+   "kind": "api",
+   "title": "SCIM filter support",
+   "summary": "Only `attribute eq \"value\"` on userName or externalId (users) and displayName or externalId (groups); everything else is a 400 invalidFilter",
+   "tags": [
+    "filter",
+    "query",
+    "eq",
+    "userName",
+    "externalId",
+    "displayName",
+    "invalidFilter",
+    "RFC 7644 3.4.2.2",
+    "reconciliation",
+    "lookup"
+   ],
+   "sources": [
+    "internal/scim/filter.go:11-85",
+    "internal/scim/handler.go:148-160",
+    "internal/scim/discovery.go:112"
+   ],
+   "file": ".claude/knowledge/nodes/api-scim-filter.md"
+  },
+  {
+   "id": "api-scim-patch",
+   "kind": "api",
+   "title": "SCIM PATCH support",
+   "summary": "PATCH for Users (core attributes plus registered extensions) and Groups (members add/replace/remove); each PATCH runs under the resource's row lock; op names are case-insensitive; no bulk",
+   "tags": [
+    "patch",
+    "PATCH",
+    "RFC 7644 3.5.2",
+    "add",
+    "replace",
+    "remove",
+    "members",
+    "emails",
+    "operations",
+    "partial update",
+    "row lock",
+    "serialize",
+    "concurrency",
+    "scim"
+   ],
+   "sources": [
+    "internal/scim/patch.go:14-413",
+    "internal/scim/handler.go:254-328",
+    "internal/scim/handler.go:433-466",
+    "internal/store/user.go:289-329",
+    "internal/store/group.go:362-402",
+    "internal/scim/discovery.go:105-117"
+   ],
+   "file": ".claude/knowledge/nodes/api-scim-patch.md"
+  },
+  {
+   "id": "api-scim-routes",
+   "kind": "api",
+   "title": "SCIM HTTP routes",
+   "summary": "Route table for /scim/v2/{tenantID} Users, Groups and discovery, plus unauthenticated health probes and middleware order",
+   "tags": [
+    "routes",
+    "endpoints",
+    "api",
+    "scim",
+    "users",
+    "groups",
+    "discovery",
+    "serviceproviderconfig",
+    "healthz",
+    "readyz",
+    "rest"
+   ],
+   "sources": [
+    "internal/scim/handler.go:60-98",
+    "internal/scim/discovery.go:105-117",
+    "internal/scim/health.go:17-40",
+    "cmd/server/main.go:139-151"
+   ],
+   "file": ".claude/knowledge/nodes/api-scim-routes.md"
+  },
+  {
+   "id": "architecture-overview",
+   "kind": "architecture",
+   "title": "Architecture overview",
+   "summary": "Three binaries over one Postgres database; SCIM listener with auth, rate limit, handlers and transactional store; outbox to webhook dispatcher; optional admin console and ARIA",
+   "tags": [
+    "architecture",
+    "overview",
+    "go",
+    "binaries",
+    "request path",
+    "middleware",
+    "multi-tenancy",
+    "outbox",
+    "console",
+    "aria",
+    "layout",
+    "design",
+    "structure",
+    "docs"
+   ],
+   "sources": [
+    "cmd/server/main.go:23-23",
+    "cmd/server/main.go:54-76",
+    "cmd/server/main.go:77-132",
+    "cmd/server/main.go:139-151",
+    "cmd/server/main.go:157-209",
+    "cmd/scimage-admin/main.go:21-39",
+    "cmd/aria/main.go:24-29",
+    "docs/ARCHITECTURE.md:28-52",
+    "docs/ARCHITECTURE.md:77-82",
+    "docs/ARCHITECTURE.md:89-102",
+    "docs/ARCHITECTURE.md:114-138",
+    "docs/ARCHITECTURE.md:265-355",
+    "docs/ARCHITECTURE.md:446-554",
+    "internal/scim/handler.go:93-98",
+    "internal/store/user.go:155-189",
+    "internal/webhook/dispatcher.go:82-106",
+    "internal/console/auth.go:38-42",
+    "internal/logging/logging.go:20-34"
+   ],
+   "file": ".claude/knowledge/nodes/architecture-overview.md"
+  },
+  {
+   "id": "command-dev-commands",
+   "kind": "command",
+   "title": "Dev commands",
+   "summary": "Make targets for Postgres, migrations, tests, format, admin CLI wrappers and ARIA; build, vet and go test run directly with go",
+   "tags": [
+    "make",
+    "makefile",
+    "commands",
+    "build",
+    "test",
+    "lint",
+    "vet",
+    "format",
+    "gofmt",
+    "run",
+    "migrate",
+    "dev",
+    "console-token",
+    "tenant",
+    "token",
+    "hooks",
+    "aria",
+    "timezone"
+   ],
+   "sources": [
+    "Makefile:12-17",
+    "Makefile:19-24",
+    "Makefile:94-96",
+    "Makefile:98-105",
+    "Makefile:30-82",
+    "Makefile:110-154",
+    "Makefile:158-170",
+    "scripts/with-env.sh:1-21",
+    "scripts/migrate.sh:2",
+    "CLAUDE.md:34-42",
+    ".github/workflows/ci.yml:46-54"
+   ],
+   "file": ".claude/knowledge/nodes/command-dev-commands.md"
+  },
+  {
+   "id": "component-scim-auth",
+   "kind": "module",
+   "title": "SCIM bearer token auth",
+   "summary": "Per-tenant bearer token middleware; constant-time secret compare; uniform 401; every failure logged once with its reason",
+   "tags": [
+    "auth",
+    "bearer",
+    "token",
+    "middleware",
+    "401",
+    "constant time",
+    "tenant",
+    "key id",
+    "scimage",
+    "login",
+    "logging"
+   ],
+   "sources": [
+    "internal/scim/auth.go:20-31",
+    "internal/scim/auth.go:45-63",
+    "internal/scim/auth.go:98-136",
+    "internal/scim/auth.go:150-175",
+    "internal/scim/userstore.go:38-41"
+   ],
+   "file": ".claude/knowledge/nodes/component-scim-auth.md"
+  },
+  {
+   "id": "component-scim-extended-attributes",
+   "kind": "module",
+   "title": "SCIM extensible attributes (opt-in)",
+   "summary": "Off by default; when SCIM_EXTENDED_ATTRIBUTES=1 and a tenant registers names, unknown top-level user attributes are stored in a JSONB blob and merged back on reads",
+   "tags": [
+    "extended attributes",
+    "extensible",
+    "custom attributes",
+    "schema extension",
+    "jsonb",
+    "SCIM_EXTENDED_ATTRIBUTES",
+    "registry"
+   ],
+   "sources": [
+    "internal/scim/extended.go:12-80",
+    "internal/scim/extended.go:146-150",
+    "internal/scim/handler.go:34-52",
+    "internal/scim/handler.go:108-115",
+    "internal/scim/handler.go:269-291",
+    "internal/scim/attributestore.go:14-16"
+   ],
+   "file": ".claude/knowledge/nodes/component-scim-extended-attributes.md"
+  },
+  {
+   "id": "component-scim-ratelimit",
+   "kind": "module",
+   "title": "SCIM per-caller rate limiter",
+   "summary": "Token-bucket limiter keyed by tenant and key id, placed after auth; 429 tooMany on excess with one Warn log line; env-tunable",
+   "tags": [
+    "rate limit",
+    "throttle",
+    "token bucket",
+    "429",
+    "tooMany",
+    "Retry-After",
+    "SCIM_RATE_LIMIT",
+    "SCIM_RATE_BURST",
+    "per caller",
+    "DoS"
+   ],
+   "sources": [
+    "internal/scim/ratelimit.go:1-109",
+    "internal/scim/handler.go:93-98"
+   ],
+   "file": ".claude/knowledge/nodes/component-scim-ratelimit.md"
+  },
+  {
+   "id": "component-scim-request-middleware",
+   "kind": "module",
+   "title": "SCIM request timeout and request logging",
+   "summary": "Per-request 10s context deadline covering auth and handler, and an opt-in request logger that records bodies only for authenticated calls",
+   "tags": [
+    "timeout",
+    "deadline",
+    "context",
+    "request log",
+    "logging",
+    "SCIM_REQUEST_TIMEOUT",
+    "SCIM_LOG_REQUESTS",
+    "debugging",
+    "middleware"
+   ],
+   "sources": [
+    "internal/scim/timeout.go:1-43",
+    "internal/scim/requestlog.go:1-265",
+    "internal/scim/handler.go:93-98",
+    "docs/ARCHITECTURE.md:33-52",
+    "docs/ARCHITECTURE.md:58-68"
+   ],
+   "file": ".claude/knowledge/nodes/component-scim-request-middleware.md"
+  },
+  {
+   "id": "data-model-audit-log",
+   "kind": "data-model",
+   "title": "Audit log tables (audit_log and admin_audit_log)",
+   "summary": "Append-only trails for every SCIM mutation and refusal, and every privileged admin action from the CLI or the console, written inside the mutating transaction",
+   "tags": [
+    "audit",
+    "audit_log",
+    "admin_audit_log",
+    "governance",
+    "provenance",
+    "before after",
+    "refusal",
+    "denied",
+    "aria",
+    "trail",
+    "index",
+    "tenant",
+    "newest first",
+    "console actor"
+   ],
+   "sources": [
+    "migrations/000002_create_audit_log.up.sql:1-28",
+    "migrations/000005_multi_tenancy.up.sql:53-54",
+    "migrations/000006_admin_governance.up.sql:17-34",
+    "migrations/000008_audit_log_resource_type.up.sql:1-6",
+    "migrations/000009_audit_log_fault_injection.up.sql:1-17",
+    "migrations/000012_console_tokens.up.sql:23-29",
+    "migrations/000013_audit_log_tenant_at.up.sql:1-6",
+    "internal/store/audit.go:14-99",
+    "internal/store/audit.go:163-169",
+    "internal/store/adminaudit.go:9-51",
+    "internal/console/render.go:70-76"
+   ],
+   "file": ".claude/knowledge/nodes/data-model-audit-log.md"
+  },
+  {
+   "id": "data-model-core-users-groups",
+   "kind": "data-model",
+   "title": "Users, groups and group membership tables",
+   "summary": "SCIM User and Group rows per tenant, with case-insensitive per-tenant uniqueness, soft-deleted users and cascading membership",
+   "tags": [
+    "users",
+    "groups",
+    "group_members",
+    "schema",
+    "scim user",
+    "scim group",
+    "membership",
+    "uniqueness",
+    "externalId",
+    "userName",
+    "duplicate externalId"
+   ],
+   "sources": [
+    "migrations/000001_create_users_table.up.sql:1-19",
+    "migrations/000003_add_users_external_id.up.sql:5-11",
+    "migrations/000005_multi_tenancy.up.sql:40-51",
+    "migrations/000007_create_groups.up.sql:1-43",
+    "migrations/000010_extended_attributes.up.sql:11",
+    "internal/store/user.go:20-40",
+    "internal/store/user.go:170-176",
+    "internal/store/user.go:389-411",
+    "internal/store/group.go:145-169",
+    "internal/store/group.go:189-193",
+    "internal/store/group.go:228-234"
+   ],
+   "file": ".claude/knowledge/nodes/data-model-core-users-groups.md"
+  },
+  {
+   "id": "data-model-tenants-tokens",
+   "kind": "data-model",
+   "title": "Tenants, SCIM tokens, console tokens and tenant attributes",
+   "summary": "Tenant isolation root, hashed per-tenant bearer tokens, a system-wide console credential, and the per-tenant extra attribute registry",
+   "tags": [
+    "tenant",
+    "tenants",
+    "scim_tokens",
+    "token",
+    "bearer",
+    "sha256",
+    "key_id",
+    "console_tokens",
+    "tenant_attributes",
+    "extensible attributes",
+    "revoke",
+    "rotation"
+   ],
+   "sources": [
+    "migrations/000005_multi_tenancy.up.sql:1-38",
+    "migrations/000006_admin_governance.up.sql:1-15",
+    "migrations/000010_extended_attributes.up.sql:14-25",
+    "migrations/000012_console_tokens.up.sql:1-21",
+    "internal/store/tenant.go:32-51",
+    "internal/store/token.go:17-30",
+    "internal/store/token.go:50-58",
+    "internal/store/token.go:67-77",
+    "internal/store/token.go:159-189",
+    "internal/store/consoletoken.go:18-24",
+    "internal/store/consoletoken.go:35-48",
+    "internal/store/consoletoken.go:54-84",
+    "internal/store/attribute.go:27-44"
+   ],
+   "file": ".claude/knowledge/nodes/data-model-tenants-tokens.md"
+  },
+  {
+   "id": "data-model-webhook-outbox",
+   "kind": "data-model",
+   "title": "Webhook outbox (webhook_deliveries)",
+   "summary": "Transactional outbox of change events, with pending/delivered/dead_letter states, a claim lease and partial indexes for the dispatcher",
+   "tags": [
+    "webhook",
+    "outbox",
+    "webhook_deliveries",
+    "delivery",
+    "dead letter",
+    "retry",
+    "lease",
+    "at-least-once",
+    "event",
+    "dispatcher",
+    "replay"
+   ],
+   "sources": [
+    "migrations/000004_create_webhook_deliveries.up.sql:8-42",
+    "migrations/000005_multi_tenancy.up.sql:56",
+    "migrations/000011_webhook_delivered_retention.up.sql:1-8",
+    "internal/store/outbox.go:24-38",
+    "internal/store/outbox.go:77-83",
+    "internal/store/outbox.go:105-110",
+    "internal/store/outbox.go:179-226",
+    "internal/store/outbox.go:276-288",
+    "internal/store/outbox.go:343-377"
+   ],
+   "file": ".claude/knowledge/nodes/data-model-webhook-outbox.md"
+  },
+  {
+   "id": "decision-aria-advisory-only",
+   "kind": "decision",
+   "title": "ARIA is advisory only; the LLM never decides or touches auth",
+   "summary": "The LLM narrates precomputed audit signals and never detects, decides, writes or enters the auth or provisioning path; a project rule the AI must not break",
+   "tags": [
+    "aria",
+    "advisory",
+    "read-only",
+    "llm",
+    "authorization",
+    "provisioning",
+    "auth path",
+    "security design",
+    "guardrail",
+    "console",
+    "narrative",
+    "partial review"
+   ],
+   "sources": [
+    "internal/aria/aria.go:1-9",
+    "internal/aria/client.go:100-103",
+    "internal/aria/prompt.go:9-13",
+    "internal/aria/prompt.go:25-27",
+    "cmd/aria/main.go:1-7",
+    "cmd/aria/main.go:90-109",
+    "internal/console/handlers.go:721-787",
+    "internal/console/handlers.go:793-811",
+    ".claude/CLAUDE.md:92-96"
+   ],
+   "file": ".claude/knowledge/nodes/decision-aria-advisory-only.md"
+  },
+  {
+   "id": "decision-audit-in-transaction",
+   "kind": "decision",
+   "title": "Audit and outbox rows commit with the change they describe",
+   "summary": "Successful user and group mutations write their audit_log row and any webhook outbox row inside the change's transaction, so a committed change always has a record; refusals are recorded best-effort after rollback (see the gotcha)",
+   "tags": [
+    "decision",
+    "audit",
+    "audit_log",
+    "transaction",
+    "atomic",
+    "outbox",
+    "governance",
+    "why",
+    "rollback",
+    "store",
+    "compliance",
+    "actor",
+    "admin_audit_log",
+    "patch",
+    "row lock"
+   ],
+   "sources": [
+    "migrations/000002_create_audit_log.up.sql:1-4",
+    "migrations/000004_create_webhook_deliveries.up.sql:1-7",
+    "internal/store/user.go:155-195",
+    "internal/store/user.go:298-328",
+    "internal/store/user.go:336-387",
+    "internal/store/group.go:214-256",
+    "internal/store/group.go:366-401",
+    "internal/store/audit.go:47-57",
+    "internal/store/audit.go:81-99",
+    "internal/store/audit.go:110-139",
+    "internal/store/adminaudit.go:44-51",
+    "internal/store/outbox.go:192-280",
+    "internal/scim/userstore.go:24-37",
+    "internal/scim/groupstore.go:13-25",
+    "internal/scim/handler.go:537-541",
+    "internal/scim/handler.go:560-566",
+    "docs/ARCHITECTURE.md:265-272"
+   ],
+   "file": ".claude/knowledge/nodes/decision-audit-in-transaction.md"
+  },
+  {
+   "id": "decision-console-host-allowlist",
+   "kind": "decision",
+   "title": "Console answers only to allowlisted Host names",
+   "summary": "Requests whose Host is not loopback, the CONSOLE_ADDR host or a CONSOLE_ALLOWED_HOSTS entry get 421 before auth, which blocks DNS rebinding; the port is ignored and bad entries fail startup",
+   "tags": [
+    "decision",
+    "console",
+    "host header",
+    "allowlist",
+    "CONSOLE_ALLOWED_HOSTS",
+    "CONSOLE_ADDR",
+    "DNS rebinding",
+    "421",
+    "misdirected",
+    "host check",
+    "startup validation",
+    "why"
+   ],
+   "sources": [
+    "internal/console/host.go:20-42",
+    "internal/console/host.go:46-63",
+    "internal/console/host.go:79-127",
+    "internal/console/host.go:131-157",
+    "internal/console/host.go:159-173",
+    "internal/console/server.go:81-86",
+    "internal/console/server.go:121-124",
+    "internal/console/server.go:153",
+    "docs/CONFIGURATION.md:251-287"
+   ],
+   "file": ".claude/knowledge/nodes/decision-console-host-allowlist.md"
+  },
+  {
+   "id": "decision-console-separate-listener",
+   "kind": "decision",
+   "title": "Console runs on its own opt-in listener",
+   "summary": "Admin console is a second http.Server, started only when CONSOLE_ADDR is set, so it never shares a socket with tenant SCIM traffic",
+   "tags": [
+    "decision",
+    "console",
+    "listener",
+    "CONSOLE_ADDR",
+    "loopback",
+    "separate port",
+    "admin surface",
+    "why",
+    "tenant tokens"
+   ],
+   "sources": [
+    "cmd/server/main.go:54-61",
+    "cmd/server/main.go:157-165",
+    "internal/console/server.go:1-16",
+    "internal/console/server.go:140-142"
+   ],
+   "file": ".claude/knowledge/nodes/decision-console-separate-listener.md"
+  },
+  {
+   "id": "decision-console-token-csrf",
+   "kind": "decision",
+   "title": "Console uses bearer/basic tokens and origin-checked, operator-bound CSRF, not sessions",
+   "summary": "No login session or cookie; each request presents a console token, and each POST passes an origin check plus a keyed HMAC form token bound to the operator's key id",
+   "tags": [
+    "decision",
+    "console",
+    "csrf",
+    "sessions",
+    "bearer",
+    "basic auth",
+    "origin check",
+    "hmac",
+    "why"
+   ],
+   "sources": [
+    "internal/console/csrf.go:18-30",
+    "internal/console/csrf.go:44-62",
+    "internal/console/auth.go:38-42",
+    "internal/console/server.go:8-12",
+    "internal/console/server.go:174",
+    "internal/console/handlers.go:866-896"
+   ],
+   "file": ".claude/knowledge/nodes/decision-console-token-csrf.md"
+  },
+  {
+   "id": "decision-credentials-issued-by-cli",
+   "kind": "decision",
+   "title": "Credentials are issued by the CLI or the opt-in console, never by the SCIM listener",
+   "summary": "The SCIM listener has no credential endpoint; scimage-admin issues tenant and console tokens, the console issues tenant tokens only, and only the CLI issues console login tokens",
+   "tags": [
+    "decision",
+    "token",
+    "credential",
+    "cli",
+    "scimage-admin",
+    "console-token",
+    "console",
+    "attack-surface",
+    "admin-audit",
+    "why"
+   ],
+   "sources": [
+    "docs/ARCHITECTURE.md:144-150",
+    "docs/ARCHITECTURE.md:152-160",
+    "internal/console/server.go:8-12",
+    "internal/console/server.go:140-142",
+    "cmd/scimage-admin/main.go:81-93",
+    "cmd/scimage-admin/main.go:141-226",
+    "cmd/scimage-admin/main.go:229-302"
+   ],
+   "file": ".claude/knowledge/nodes/decision-credentials-issued-by-cli.md"
+  },
+  {
+   "id": "decision-real-postgres-tests",
+   "kind": "decision",
+   "title": "Tests run against real Postgres, never a mock",
+   "summary": "Store and handler integration tests hit the compose or CI Postgres; isolation comes from per-test tenants, not from mocks; make test runs packages concurrently, CI and pre-commit run them serially",
+   "tags": [
+    "decision",
+    "testing",
+    "real database",
+    "no mocks",
+    "postgres",
+    "tenant isolation",
+    "integration test",
+    "ci",
+    "make test",
+    "-p 1",
+    "concurrent packages",
+    "pre-commit"
+   ],
+   "sources": [
+    "Makefile:86-96",
+    ".github/workflows/ci.yml:65-67",
+    ".githooks/pre-commit:40-42"
+   ],
+   "file": ".claude/knowledge/nodes/decision-real-postgres-tests.md"
+  },
+  {
+   "id": "decision-request-timeout-before-auth",
+   "kind": "decision",
+   "title": "Request timeout wraps auth; rate limiting runs after token verification",
+   "summary": "The timeout sits outside auth so the token lookup (a DB call) is bounded; the per-caller limiter keys on a verified token, so pre-auth flooding is a known gap",
+   "tags": [
+    "decision",
+    "timeout",
+    "rate limit",
+    "ratelimit",
+    "auth",
+    "middleware",
+    "dos",
+    "token bucket",
+    "why",
+    "order"
+   ],
+   "sources": [
+    "docs/ARCHITECTURE.md:33-52",
+    "docs/ARCHITECTURE.md:58-75",
+    "internal/scim/handler.go:93-98",
+    "internal/scim/timeout.go:15-22",
+    "internal/scim/ratelimit.go:96"
+   ],
+   "file": ".claude/knowledge/nodes/decision-request-timeout-before-auth.md"
+  },
+  {
+   "id": "decision-scim-strict-filter",
+   "kind": "decision",
+   "title": "Refuse unsupported SCIM filters instead of approximating",
+   "summary": "Only equality on reconciliation keys is accepted; any other filter is a 400 so a client never acts on the wrong set",
+   "tags": [
+    "decision",
+    "filter",
+    "strict",
+    "eq",
+    "invalidFilter",
+    "reconciliation",
+    "why",
+    "trade-off"
+   ],
+   "sources": [
+    "internal/scim/filter.go:11-18",
+    "internal/scim/handler.go:148-155",
+    "internal/scim/discovery.go:109-117"
+   ],
+   "file": ".claude/knowledge/nodes/decision-scim-strict-filter.md"
+  },
+  {
+   "id": "decision-scim-uniform-401",
+   "kind": "decision",
+   "title": "Every auth failure returns the same 401",
+   "summary": "Missing, unknown, revoked, expired, wrong-secret and wrong-tenant tokens all get one generic 401 so callers cannot probe tenants or key ids; the reason is logged server-side",
+   "tags": [
+    "decision",
+    "401",
+    "auth",
+    "uniform",
+    "probing",
+    "tenants",
+    "key id",
+    "why",
+    "logging"
+   ],
+   "sources": [
+    "internal/scim/auth.go:29-44",
+    "internal/scim/auth.go:55-62",
+    "internal/scim/auth.go:98-136"
+   ],
+   "file": ".claude/knowledge/nodes/decision-scim-uniform-401.md"
+  },
+  {
+   "id": "decision-stdlib-and-raw-sql",
+   "kind": "decision",
+   "title": "Standard library HTTP and raw SQL, with a minimal dependency set",
+   "summary": "net/http with no framework, pgx with hand-written SQL and no ORM, and only pgx plus x/time as external modules, so each behaviour stays visible in code",
+   "tags": [
+    "decision",
+    "stdlib",
+    "net/http",
+    "pgx",
+    "sql",
+    "orm",
+    "dependencies",
+    "why",
+    "minimal",
+    "framework",
+    "golang-migrate"
+   ],
+   "sources": [
+    "docs/ARCHITECTURE.md:55-56",
+    "docs/ARCHITECTURE.md:519-520",
+    "scripts/migrate.sh:1-2"
+   ],
+   "file": ".claude/knowledge/nodes/decision-stdlib-and-raw-sql.md"
+  },
+  {
+   "id": "decision-tenant-scoping",
+   "kind": "decision",
+   "title": "One database, many tenants, isolation by tenant_id in SCIM queries",
+   "summary": "Tenants share the same tables; SCIM user and group reads and writes filter on tenant_id, with uniqueness enforced per tenant. Some store paths deliberately span tenants (see Exceptions)",
+   "tags": [
+    "decision",
+    "tenant",
+    "tenancy",
+    "multi-tenant",
+    "isolation",
+    "tenant_id",
+    "scoping",
+    "cross-tenant",
+    "exceptions"
+   ],
+   "sources": [
+    "migrations/000005_multi_tenancy.up.sql:1-13",
+    "migrations/000005_multi_tenancy.up.sql:44-56",
+    "internal/store/user.go:56-58",
+    "internal/store/user.go:197-203",
+    "internal/store/group.go:145-156",
+    "internal/store/tenant.go:32-38",
+    "internal/store/audit.go:198-200",
+    "internal/store/audit.go:239-245",
+    "internal/store/audit.go:249",
+    "internal/store/adminaudit.go:57-66",
+    "internal/scim/auth.go:109-132",
+    "internal/store/outbox.go:192-207",
+    "internal/store/outbox.go:280-282"
+   ],
+   "file": ".claude/knowledge/nodes/decision-tenant-scoping.md"
+  },
+  {
+   "id": "decision-token-hashing",
+   "kind": "decision",
+   "title": "Bearer tokens stored as sha256 of a random secret, looked up by key id",
+   "summary": "The database holds a non-secret key id and sha256 of a 32-byte random secret; no KDF, because the secret is already high entropy",
+   "tags": [
+    "decision",
+    "token",
+    "hashing",
+    "sha256",
+    "bearer",
+    "secret",
+    "key_id",
+    "credential storage",
+    "kdf",
+    "bcrypt"
+   ],
+   "sources": [
+    "internal/store/token.go:17-30",
+    "internal/store/token.go:62-76",
+    "internal/store/token.go:28-31",
+    "internal/scim/auth.go:128",
+    "migrations/000005_multi_tenancy.up.sql:20-24",
+    "migrations/000012_console_tokens.up.sql:8-11",
+    "internal/store/consoletoken.go:38-64"
+   ],
+   "file": ".claude/knowledge/nodes/decision-token-hashing.md"
+  },
+  {
+   "id": "decision-user-soft-delete",
+   "kind": "decision",
+   "title": "Users are soft-deleted (deactivated); groups are hard-deleted",
+   "summary": "DELETE on a user only sets active to false so history keeps the subject, while group DELETE is a real removal because the Group schema has no active attribute",
+   "tags": [
+    "decision",
+    "soft delete",
+    "deactivate",
+    "deactivation",
+    "delete",
+    "users",
+    "groups",
+    "history",
+    "audit",
+    "why",
+    "active"
+   ],
+   "sources": [
+    "docs/ARCHITECTURE.md:96-97",
+    "internal/store/user.go:386-403",
+    "internal/store/group.go:457",
+    "internal/scim/handler.go:328-329",
+    "internal/scim/handler.go:468-470"
+   ],
+   "file": ".claude/knowledge/nodes/decision-user-soft-delete.md"
+  },
+  {
+   "id": "decision-webhook-retry-classification",
+   "kind": "decision",
+   "title": "Webhook retries only transient failures and dead-letters the rest",
+   "summary": "Network errors, 408, 429 and 5xx retry on doubling backoff; other 4xx dead-letter at once, and attempts are capped by SCIM_WEBHOOK_MAX_ATTEMPTS",
+   "tags": [
+    "webhook",
+    "retry",
+    "backoff",
+    "jitter",
+    "dead letter",
+    "dead_letter",
+    "4xx",
+    "5xx",
+    "429",
+    "max attempts",
+    "replay"
+   ],
+   "sources": [
+    "internal/webhook/dispatcher.go:275-304",
+    "internal/webhook/dispatcher.go:306-343",
+    "internal/webhook/dispatcher.go:359-387"
+   ],
+   "file": ".claude/knowledge/nodes/decision-webhook-retry-classification.md"
+  },
+  {
+   "id": "decision-webhook-signed-payload",
+   "kind": "decision",
+   "title": "Webhook signature covers timestamp, delivery id, event and body",
+   "summary": "Each delivery's HMAC-SHA256 covers the timestamp, delivery id and event type as well as the body, so receivers can reject replays and forged routing",
+   "tags": [
+    "webhook",
+    "signature",
+    "hmac",
+    "sha256",
+    "replay",
+    "timestamp",
+    "signing",
+    "verify",
+    "X-SCIMage-Signature"
+   ],
+   "sources": [
+    "internal/webhook/signer.go:38-66",
+    "internal/webhook/signer.go:68-95"
+   ],
+   "file": ".claude/knowledge/nodes/decision-webhook-signed-payload.md"
+  },
+  {
+   "id": "doc-architecture",
+   "kind": "doc",
+   "title": "docs/ARCHITECTURE.md section map",
+   "summary": "Section map of the architecture document: request path, storage, tenancy, stores, change delivery, admin console, ARIA, logging and shutdown, with the line where each starts",
+   "tags": [
+    "docs",
+    "architecture doc",
+    "ARCHITECTURE.md",
+    "sections",
+    "request path",
+    "admin console",
+    "middleware",
+    "outbox",
+    "logging",
+    "aria",
+    "design doc"
+   ],
+   "sources": [
+    "docs/ARCHITECTURE.md:1-554"
+   ],
+   "file": ".claude/knowledge/nodes/doc-architecture.md"
+  },
+  {
+   "id": "doc-contributing",
+   "kind": "doc",
+   "title": "CONTRIBUTING.md",
+   "summary": "Contributor guide sections: setup commands, house conventions, non-negotiable security principles and how to submit a change",
+   "tags": [
+    "docs",
+    "contributing",
+    "contributor guide",
+    "setup",
+    "onboarding",
+    "PR",
+    "pull request",
+    "conventions",
+    "submitting a change",
+    "security principles"
+   ],
+   "sources": [
+    "CONTRIBUTING.md:1-94"
+   ],
+   "file": ".claude/knowledge/nodes/doc-contributing.md"
+  },
+  {
+   "id": "doc-readme",
+   "kind": "doc",
+   "title": "README.md",
+   "summary": "Section map of README.md, including the Docker deploy and local-testing blocks, the audit refusal note and the endpoint conflict rules",
+   "tags": [
+    "docs",
+    "readme",
+    "sections",
+    "docker",
+    "deploy",
+    "local testing",
+    "endpoints",
+    "externalId",
+    "audit",
+    "denied",
+    "change delivery",
+    "getting started",
+    "migrate"
+   ],
+   "sources": [
+    "README.md:5-276"
+   ],
+   "file": ".claude/knowledge/nodes/doc-readme.md"
+  },
+  {
+   "id": "entrypoint-cmd-aria-main",
+   "kind": "entrypoint",
+   "title": "Entry: cmd/aria/main.go (ARIA CLI)",
+   "summary": "Read-only CLI that reviews audit_log for a window (max 30 days), marks partial windows, prints flags, and calls the LLM only when there are findings; flags -tenant, -since, -timezone",
+   "tags": [
+    "entrypoint",
+    "main",
+    "cli",
+    "aria",
+    "audit review",
+    "briefing",
+    "since",
+    "timezone",
+    "ARIA_TIMEZONE",
+    "ARIA_LLM_BASE_URL",
+    "command",
+    "flags",
+    "partial review",
+    "make aria",
+    "MaxWindow"
+   ],
+   "sources": [
+    "cmd/aria/main.go:1-3",
+    "cmd/aria/main.go:24-29",
+    "cmd/aria/main.go:31-35",
+    "cmd/aria/main.go:40-56",
+    "cmd/aria/main.go:73-85",
+    "cmd/aria/main.go:90-112",
+    "cmd/aria/main.go:115-148",
+    "cmd/aria/main.go:153-168",
+    "Makefile:158-165"
+   ],
+   "file": ".claude/knowledge/nodes/entrypoint-cmd-aria-main.md"
+  },
+  {
+   "id": "entrypoint-cmd-scimage-admin-main",
+   "kind": "entrypoint",
+   "title": "Entry: cmd/scimage-admin/main.go (admin CLI)",
+   "summary": "Operator CLI with six groups (tenant, token, console-token, attribute, audit, webhook); opens the store directly from the environment and never starts a listener",
+   "tags": [
+    "entrypoint",
+    "main",
+    "cli",
+    "admin",
+    "scimage-admin",
+    "subcommands",
+    "tenant",
+    "token",
+    "console-token",
+    "attribute",
+    "audit",
+    "webhook replay",
+    "usage",
+    "command"
+   ],
+   "sources": [
+    "cmd/scimage-admin/main.go:21-61",
+    "cmd/scimage-admin/main.go:63-79",
+    "cmd/scimage-admin/main.go:85-93",
+    "cmd/scimage-admin/main.go:470-476",
+    "cmd/scimage-admin/main.go:481-502"
+   ],
+   "file": ".claude/knowledge/nodes/entrypoint-cmd-scimage-admin-main.md"
+  },
+  {
+   "id": "entrypoint-cmd-server-main",
+   "kind": "entrypoint",
+   "title": "Entry: cmd/server/main.go (SCIM server process)",
+   "summary": "Long-running server: wires logging, store, webhook dispatcher, SCIM and docs on SCIM_ADDR, and the optional console on CONSOLE_ADDR; signal-driven graceful shutdown",
+   "tags": [
+    "entrypoint",
+    "main",
+    "server",
+    "startup",
+    "wiring",
+    "listeners",
+    "SCIM_ADDR",
+    "CONSOLE_ADDR",
+    "healthz",
+    "readyz",
+    "shutdown",
+    "env",
+    "SIGTERM",
+    "header limit",
+    "timeouts"
+   ],
+   "sources": [
+    "cmd/server/main.go:23-23",
+    "cmd/server/main.go:26-40",
+    "cmd/server/main.go:41-52",
+    "cmd/server/main.go:54-76",
+    "cmd/server/main.go:77-89",
+    "cmd/server/main.go:91-117",
+    "cmd/server/main.go:119-137",
+    "cmd/server/main.go:139-165",
+    "cmd/server/main.go:167-209"
+   ],
+   "file": ".claude/knowledge/nodes/entrypoint-cmd-server-main.md"
+  },
+  {
+   "id": "glossary-core-terms",
+   "kind": "glossary",
+   "title": "Glossary of SCIMage domain terms",
+   "summary": "One-line definitions of SCIM, tenant, tokens, key id, externalId, soft delete, audit and admin audit logs, outbox, dead-letter, IdP and ARIA, each with its pointer",
+   "tags": [
+    "glossary",
+    "terms",
+    "definitions",
+    "scim",
+    "tenant",
+    "token",
+    "key id",
+    "externalId",
+    "soft delete",
+    "deactivate",
+    "audit",
+    "outbox",
+    "dead letter",
+    "idp",
+    "okta",
+    "entra",
+    "aria",
+    "lease",
+    "replay"
+   ],
+   "sources": [
+    "docs/IMPLEMENTATION_PLAN.md:5-7",
+    "docs/ARCHITECTURE.md:31",
+    "docs/ARCHITECTURE.md:94-100",
+    "docs/ARCHITECTURE.md:110-129",
+    "docs/ARCHITECTURE.md:152-158",
+    "docs/ARCHITECTURE.md:265-268",
+    "docs/ARCHITECTURE.md:293-295",
+    "docs/ARCHITECTURE.md:311-324",
+    "docs/ARCHITECTURE.md:517-527",
+    "docs/OKTA.md:1",
+    "docs/OKTA.md:65-67",
+    "docs/MS-ENTRA.md:3",
+    "internal/store/consoletoken.go:18"
+   ],
+   "file": ".claude/knowledge/nodes/glossary-core-terms.md"
+  },
+  {
+   "id": "gotcha-aria-partial-review-count",
+   "kind": "gotcha",
+   "title": "ARIA partial-review flag depends on a second, uncapped count",
+   "summary": "A full 200-row read does not prove the window is complete, so ARIA counts the same window uncapped; a failed count still flags the review as partial",
+   "tags": [
+    "gotcha",
+    "aria",
+    "partial review",
+    "truncated",
+    "MaxPageSize",
+    "cap",
+    "count",
+    "audit window",
+    "newest N of M",
+    "race",
+    "delta badges"
+   ],
+   "sources": [
+    "internal/aria/aria.go:101-119",
+    "internal/store/audit.go:198-248",
+    "internal/store/user.go:99",
+    "internal/console/handlers.go:666-677"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-aria-partial-review-count.md"
+  },
+  {
+   "id": "gotcha-bare-go-test-skips-postgres",
+   "kind": "gotcha",
+   "title": "Bare go test skips the Postgres tests",
+   "summary": "Running go test without POSTGRES_* or DATABASE_URL skips store and scim integration tests and can look green; use make test",
+   "tags": [
+    "gotcha",
+    "go test",
+    "skip",
+    "skipped",
+    "integration test",
+    "postgres",
+    "make test",
+    "with-env",
+    "env",
+    "false green",
+    "DATABASE_URL"
+   ],
+   "sources": [
+    "internal/store/store_test.go:21-24",
+    "internal/scim/handler_test.go:44-49",
+    "internal/scim/handler_test.go:114-119",
+    "Makefile:94-96",
+    "scripts/with-env.sh:12-19",
+    "internal/store/store.go:106-113"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-bare-go-test-skips-postgres.md"
+  },
+  {
+   "id": "gotcha-console-docker-bind-address",
+   "kind": "gotcha",
+   "title": "Console bind address differs in Docker",
+   "summary": "Loopback 127.0.0.1 for CONSOLE_ADDR is right on bare metal but unreachable through Docker port publishing; Docker runs use 0.0.0.0 inside the container, which the Host allowlist still accepts via localhost",
+   "tags": [
+    "gotcha",
+    "docker",
+    "CONSOLE_ADDR",
+    "bind",
+    "loopback",
+    "0.0.0.0",
+    "port publish",
+    "console",
+    "local testing",
+    "host allowlist"
+   ],
+   "sources": [
+    "README.md:157",
+    "README.md:241",
+    "README.md:245",
+    "README.md:255",
+    "cmd/server/main.go:54-57",
+    "internal/console/host.go:21",
+    "internal/console/host.go:23-28"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-console-docker-bind-address.md"
+  },
+  {
+   "id": "gotcha-container-log-dir",
+   "kind": "gotcha",
+   "title": "Container logs default to a file under logs/",
+   "summary": "The image sets no LOG_DIR, so the default writes a file under relative logs/ unless the runner sets LOG_DIR empty for stdout-only logging",
+   "tags": [
+    "gotcha",
+    "docker",
+    "LOG_DIR",
+    "logs",
+    "container",
+    "stdout",
+    "logging",
+    "distroless",
+    "log file",
+    "rotation"
+   ],
+   "sources": [
+    "Dockerfile:19-28",
+    "internal/logging/logging.go:20-24",
+    "internal/logging/logging.go:27-29",
+    "internal/logging/logging.go:34-50",
+    ".env.example:54-58"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-container-log-dir.md"
+  },
+  {
+   "id": "gotcha-refused-mutation-audit-best-effort",
+   "kind": "gotcha",
+   "title": "Refusal audit entries are best-effort, success entries are not",
+   "summary": "A denied mutation is audited after its transaction is rolled back, outside any transaction, and a failed insert is only logged; success entries commit with the change",
+   "tags": [
+    "gotcha",
+    "audit",
+    "refusal",
+    "denied",
+    "best effort",
+    "logging",
+    "transaction",
+    "duplicate",
+    "externalId",
+    "row lock",
+    "patch",
+    "connection pool",
+    "409",
+    "413"
+   ],
+   "sources": [
+    "internal/store/audit.go:110-139",
+    "internal/store/user.go:170-181",
+    "internal/store/user.go:272",
+    "internal/store/user.go:308",
+    "internal/store/user.go:316",
+    "internal/store/user.go:366-371",
+    "internal/store/user.go:407",
+    "internal/store/group.go:228-240",
+    "internal/store/group.go:344",
+    "internal/store/group.go:376",
+    "internal/store/group.go:389",
+    "internal/store/group.go:417-429",
+    "internal/store/group.go:467",
+    "internal/scim/handler.go:546-558",
+    "internal/scim/userstore.go:34-37",
+    "internal/scim/groupstore.go:23"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-refused-mutation-audit-best-effort.md"
+  },
+  {
+   "id": "gotcha-request-body-logging-opt-in",
+   "kind": "gotcha",
+   "title": "Request body logging is opt-in and only for authenticated calls",
+   "summary": "SCIM_LOG_REQUESTS=1 records bodies, query and user agent of authenticated requests only; secret-like values are redacted and oversize or non-JSON bodies are logged by size",
+   "tags": [
+    "gotcha",
+    "logging",
+    "request logs",
+    "SCIM_LOG_REQUESTS",
+    "body",
+    "PII",
+    "user attributes",
+    "redaction",
+    "secrets",
+    "debug logging"
+   ],
+   "sources": [
+    "internal/scim/requestlog.go:15-30",
+    "internal/scim/requestlog.go:54-87",
+    "internal/scim/requestlog.go:98-161",
+    "internal/scim/requestlog.go:167-253",
+    "internal/scim/handler.go:93-98",
+    "docs/CONFIGURATION.md:100-115",
+    "docs/ARCHITECTURE.md:538-544"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-request-body-logging-opt-in.md"
+  },
+  {
+   "id": "gotcha-scim-idp-quirks",
+   "kind": "gotcha",
+   "title": "Identity provider payload quirks the parser accepts",
+   "summary": "Entra sends string booleans and capitalised ops; unknown attributes are dropped, not rejected; these leniencies are deliberate",
+   "tags": [],
+   "sources": [
+    "internal/scim/models.go:20-47",
+    "internal/scim/models.go:71-73",
+    "internal/scim/models.go:99-108",
+    "internal/scim/patch.go:48-50",
+    "internal/scim/handler.go:573-575",
+    "internal/scim/handler.go:193"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-scim-idp-quirks.md"
+  },
+  {
+   "id": "gotcha-scim-tenant-path-parsing",
+   "kind": "gotcha",
+   "title": "Tenant id is parsed twice and must agree",
+   "summary": "Auth reads the tenant from the raw escaped path before the mux runs; a mismatch with the mux would authenticate as one tenant and route as another",
+   "tags": [],
+   "sources": [
+    "internal/scim/auth.go:99-102",
+    "internal/scim/auth.go:132-133",
+    "internal/scim/auth.go:150-165",
+    "internal/scim/handler.go:60-70"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-scim-tenant-path-parsing.md"
+  },
+  {
+   "id": "gotcha-scim-unauthenticated-not-limited",
+   "kind": "gotcha",
+   "title": "Unauthenticated requests are not rate limited",
+   "summary": "The per-caller limiter sits behind auth, so a flood of bad tokens is bounded only by the cost of one token lookup per request",
+   "tags": [],
+   "sources": [
+    "internal/scim/ratelimit.go:84-88",
+    "internal/scim/handler.go:93-98",
+    "internal/scim/auth.go:98-117"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-scim-unauthenticated-not-limited.md"
+  },
+  {
+   "id": "gotcha-tenant-migration-needs-empty-tables",
+   "kind": "gotcha",
+   "title": "Migration 000005 only applies cleanly to empty tables, and its down is lossy",
+   "summary": "The tenant_id columns are NOT NULL with no default, so existing rows need a real tenant first; the down migration restores global unique indexes that can fail",
+   "tags": [
+    "gotcha",
+    "migration",
+    "000005",
+    "tenant_id",
+    "not null",
+    "backfill",
+    "multi-tenancy",
+    "upgrade",
+    "rollback",
+    "existing data"
+   ],
+   "sources": [
+    "migrations/000005_multi_tenancy.up.sql:6-13",
+    "migrations/000005_multi_tenancy.up.sql:40",
+    "migrations/000005_multi_tenancy.up.sql:53",
+    "migrations/000005_multi_tenancy.up.sql:56",
+    "migrations/000005_multi_tenancy.down.sql:1-13"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-tenant-migration-needs-empty-tables.md"
+  },
+  {
+   "id": "gotcha-webhook-lease-covers-batch",
+   "kind": "gotcha",
+   "title": "Webhook claim lease must cover the whole batch; attempts count at claim",
+   "summary": "The lease is Poll + Batch\u00d7Timeout so a slow batch does not double-POST; each claim burns an attempt, so a crash mid-batch costs one",
+   "tags": [
+    "webhook",
+    "lease",
+    "claim",
+    "attempts",
+    "double send",
+    "at-least-once",
+    "outbox",
+    "timeout",
+    "batch"
+   ],
+   "sources": [
+    "internal/webhook/dispatcher.go:189-201",
+    "internal/webhook/dispatcher.go:255-266",
+    "internal/store/outbox.go:77-83",
+    "internal/store/outbox.go:189-198",
+    "internal/webhook/signer.go:20-22"
+   ],
+   "file": ".claude/knowledge/nodes/gotcha-webhook-lease-covers-batch.md"
+  },
+  {
+   "id": "model-scim-resources",
+   "kind": "data-model",
+   "title": "SCIM resource models and store mapping",
+   "summary": "Go structs for SCIM User, Group, Member, ListResponse, Error and the lenient Bool, plus mapping to store.User and store.Group",
+   "tags": [
+    "model",
+    "data model",
+    "scim user",
+    "scim group",
+    "schema",
+    "mapper",
+    "json",
+    "Bool",
+    "ListResponse",
+    "RFC 7643",
+    "store mapping"
+   ],
+   "sources": [
+    "internal/scim/models.go:10-125",
+    "internal/scim/mapper.go:11-116"
+   ],
+   "file": ".claude/knowledge/nodes/model-scim-resources.md"
+  },
+  {
+   "id": "module-apidocs",
+   "kind": "module",
+   "title": "API docs (internal/apidocs)",
+   "summary": "Embedded hand-written OpenAPI 3.0.3 spec and vendored Swagger UI served at /docs on the SCIM listener; a stdlib test checks $ref targets and that documented operations match the SCIM routes",
+   "tags": [
+    "api docs",
+    "openapi",
+    "swagger",
+    "swagger ui",
+    "/docs",
+    "spec",
+    "yaml",
+    "embed",
+    "documentation",
+    "429",
+    "409",
+    "500",
+    "Retry-After",
+    "TooLarge",
+    "scim",
+    "spec test",
+    "routes",
+    "drift"
+   ],
+   "sources": [
+    "internal/apidocs/embed.go:1-11",
+    "internal/apidocs/embed.go:20-24",
+    "internal/apidocs/embed.go:26-33",
+    "internal/apidocs/embed.go:44-64",
+    "internal/apidocs/openapi.yaml:1-45",
+    "internal/apidocs/openapi.yaml:55-110",
+    "internal/apidocs/openapi.yaml:372-433",
+    "internal/apidocs/openapi_test.go:25-30",
+    "internal/apidocs/openapi_test.go:91-106",
+    "internal/apidocs/openapi_test.go:108-147",
+    "internal/apidocs/openapi_test.go:149-160",
+    "internal/scim/handler.go:65-83",
+    "cmd/server/main.go:150-151",
+    "internal/apidocs/swaggerui/VERSION:1",
+    "docs/ARCHITECTURE.md:77-82"
+   ],
+   "file": ".claude/knowledge/nodes/module-apidocs.md"
+  },
+  {
+   "id": "module-aria",
+   "kind": "module",
+   "title": "ARIA audit reviewer",
+   "summary": "Audit Risk Intelligence Advisor: deterministic Go flags on audit_log activity, a partial-window marker from an uncapped count, then an optional OpenAI-compatible LLM narrates them; advisory only",
+   "tags": [
+    "aria",
+    "audit",
+    "audit review",
+    "audit risk",
+    "bulk deactivation",
+    "denial burst",
+    "off-hours",
+    "high volume",
+    "partial review",
+    "truncated",
+    "newest N of M",
+    "llm",
+    "narrate",
+    "briefing",
+    "MaxWindow",
+    "ARIA_LLM_BASE_URL",
+    "ARIA_LLM_API_KEY",
+    "ARIA_LLM_MODEL",
+    "ARIA_TIMEZONE"
+   ],
+   "sources": [
+    "internal/aria/aria.go:1-9",
+    "internal/aria/aria.go:21-41",
+    "internal/aria/aria.go:43-51",
+    "internal/aria/aria.go:84-119",
+    "internal/aria/aria.go:129-134",
+    "internal/aria/aria.go:182-216",
+    "internal/aria/aria.go:224-241",
+    "internal/aria/aria.go:275-300",
+    "internal/aria/client.go:17-19",
+    "internal/aria/client.go:35-64",
+    "internal/aria/client.go:73-76",
+    "internal/aria/client.go:116-129",
+    "internal/aria/prompt.go:14-32",
+    "internal/aria/prompt.go:45-74",
+    "cmd/aria/main.go:90-109",
+    "internal/console/templates/aria.html:31",
+    "internal/console/server.go:146",
+    "internal/console/handlers.go:725-746"
+   ],
+   "file": ".claude/knowledge/nodes/module-aria.md"
+  },
+  {
+   "id": "module-console-auth",
+   "kind": "module",
+   "title": "Console auth and CSRF",
+   "summary": "Console login is a console_tokens credential sent as Bearer or Basic; the Host check runs first, then POSTs pass an origin check and a stateless per-process HMAC form token bound to the operator's key id",
+   "tags": [
+    "auth",
+    "authentication",
+    "login",
+    "console token",
+    "bearer",
+    "basic auth",
+    "csrf",
+    "origin check",
+    "sec-fetch-site",
+    "session",
+    "hmac",
+    "constant time",
+    "host check"
+   ],
+   "sources": [
+    "internal/console/auth.go:24-121",
+    "internal/console/csrf.go:18-113",
+    "internal/console/handlers.go:866-896",
+    "internal/console/server.go:121-124",
+    "internal/console/server.go:148-151",
+    "docs/ARCHITECTURE.md:481-495"
+   ],
+   "file": ".claude/knowledge/nodes/module-console-auth.md"
+  },
+  {
+   "id": "module-console",
+   "kind": "module",
+   "title": "Admin console (internal/console)",
+   "summary": "Opt-in loopback web UI for the SCIMage operator on its own listener; reuses store calls, Host-allowlisted and token-authenticated, with security headers, a strict CSP and capped POST bodies",
+   "tags": [
+    "console",
+    "admin console",
+    "admin ui",
+    "web ui",
+    "dashboard",
+    "operator",
+    "CONSOLE_ADDR",
+    "CONSOLE_ALLOWED_HOSTS",
+    "host allowlist",
+    "421",
+    "413",
+    "body limit",
+    "templates",
+    "ARIA",
+    "webhooks",
+    "CSP",
+    "security headers",
+    "tenant tokens",
+    "issue token"
+   ],
+   "sources": [
+    "internal/console/server.go:1-16",
+    "internal/console/server.go:31-60",
+    "internal/console/server.go:65-108",
+    "internal/console/server.go:121-178",
+    "internal/console/host.go:164-173",
+    "internal/console/render.go:38-43",
+    "internal/console/render.go:70-76",
+    "internal/console/static.go:12-32",
+    "internal/console/static.go:67-86",
+    "internal/console/handlers.go:29-32",
+    "internal/console/handlers.go:725-746",
+    "internal/console/handlers.go:793-811",
+    "internal/console/handlers.go:866-886",
+    "cmd/server/main.go:36-40",
+    "cmd/server/main.go:54-76",
+    "cmd/server/main.go:157-165",
+    "docs/ARCHITECTURE.md:446-505"
+   ],
+   "file": ".claude/knowledge/nodes/module-console.md"
+  },
+  {
+   "id": "module-logging",
+   "kind": "module",
+   "title": "Process logging (internal/logging)",
+   "summary": "Sets the default slog JSON logger to stdout plus one dated file under LOG_DIR; the audit trail is separate",
+   "tags": [
+    "logging",
+    "logs",
+    "slog",
+    "json logs",
+    "LOG_DIR",
+    "LOG_LEVEL",
+    "log file",
+    "operational logs",
+    "log level"
+   ],
+   "sources": [
+    "internal/logging/logging.go:1-74",
+    "cmd/server/main.go:84-89"
+   ],
+   "file": ".claude/knowledge/nodes/module-logging.md"
+  },
+  {
+   "id": "module-scim",
+   "kind": "module",
+   "title": "SCIM HTTP module (internal/scim)",
+   "summary": "SCIM 2.0 HTTP handlers, bearer auth, rate limit, filter/PATCH parsing and SCIM models for /Users and /Groups",
+   "tags": [
+    "scim",
+    "rfc7644",
+    "handler",
+    "users",
+    "groups",
+    "http",
+    "provisioning",
+    "internal/scim"
+   ],
+   "sources": [
+    "internal/scim/handler.go:20-98",
+    "internal/scim/auth.go:45-117",
+    "internal/scim/userstore.go:24-51",
+    "internal/scim/groupstore.go:13-26",
+    "internal/scim/attributestore.go:14-18"
+   ],
+   "file": ".claude/knowledge/nodes/module-scim.md"
+  },
+  {
+   "id": "module-store",
+   "kind": "module",
+   "title": "Store (Postgres persistence layer)",
+   "summary": "internal/store owns every SQL query, pgx pool setup, tenant scoping, row locks for user and group writes, and the same-transaction audit and outbox writes",
+   "tags": [
+    "store",
+    "postgres",
+    "pgx",
+    "sql",
+    "repository",
+    "persistence",
+    "database",
+    "tenant",
+    "audit",
+    "outbox",
+    "row lock",
+    "FOR UPDATE",
+    "FOR NO KEY UPDATE",
+    "concurrency",
+    "patch",
+    "externalId",
+    "duplicate",
+    "refusal"
+   ],
+   "sources": [
+    "internal/store/store.go:1-152",
+    "internal/store/user.go:1-99",
+    "internal/store/group.go:1-36",
+    "internal/store/audit.go:1-60",
+    "internal/store/outbox.go:1-70",
+    "internal/store/patch_test.go:1-50"
+   ],
+   "file": ".claude/knowledge/nodes/module-store.md"
+  },
+  {
+   "id": "module-webhook",
+   "kind": "module",
+   "title": "Webhook dispatcher and signing",
+   "summary": "Drains the webhook outbox to one configured HTTPS endpoint with HMAC-signed POSTs, retries, dead letters and retention pruning",
+   "tags": [
+    "webhook",
+    "webhooks",
+    "dispatcher",
+    "outbox",
+    "delivery",
+    "retry",
+    "backoff",
+    "dead letter",
+    "signing",
+    "hmac",
+    "SCIM_WEBHOOK_URL",
+    "SCIM_WEBHOOK_SECRET"
+   ],
+   "sources": [
+    "internal/webhook/dispatcher.go:21-30",
+    "internal/webhook/dispatcher.go:74-126",
+    "internal/webhook/dispatcher.go:205-235",
+    "internal/webhook/dispatcher.go:255-304",
+    "internal/webhook/signer.go:16-26",
+    "internal/webhook/status.go:14-44"
+   ],
+   "file": ".claude/knowledge/nodes/module-webhook.md"
+  },
+  {
+   "id": "workflow-ci",
+   "kind": "workflow",
+   "title": "CI (GitHub Actions)",
+   "summary": "ci.yml runs gofmt, go vet, migrations and go test -p 1 against a Postgres 16 service on pushes to main and on PRs, plus govulncheck",
+   "tags": [
+    "ci",
+    "continuous integration",
+    "github actions",
+    "workflow",
+    "pipeline",
+    "gate",
+    "govulncheck",
+    "postgres service",
+    "pull request",
+    "test gate",
+    "merge check"
+   ],
+   "sources": [
+    ".github/workflows/ci.yml:1-80"
+   ],
+   "file": ".claude/knowledge/nodes/workflow-ci.md"
+  },
+  {
+   "id": "workflow-docker",
+   "kind": "workflow",
+   "title": "Docker image and compose stack",
+   "summary": "Multi-stage Dockerfile builds a static nonroot scimage binary; docker-compose runs only Postgres 16, published on a configurable 127.0.0.1 port; local-testing docker run joins the compose network",
+   "tags": [
+    "docker",
+    "dockerfile",
+    "docker compose",
+    "compose",
+    "container",
+    "image",
+    "build image",
+    "distroless",
+    "nonroot",
+    "postgres container",
+    "port",
+    "loopback",
+    "127.0.0.1",
+    "POSTGRES_PORT",
+    "volume",
+    "deploy",
+    "local testing",
+    "docker run",
+    "network",
+    "env-file",
+    "DATABASE_URL",
+    "console token"
+   ],
+   "sources": [
+    "Dockerfile:1-28",
+    "docker-compose.yml:1-20",
+    "Makefile:32-56",
+    "scripts/migrate.sh:56-87",
+    "scripts/with-env.sh:12-21",
+    "README.md:212-257"
+   ],
+   "file": ".claude/knowledge/nodes/workflow-docker.md"
+  },
+  {
+   "id": "workflow-migrations",
+   "kind": "workflow",
+   "title": "Database migrations (golang-migrate)",
+   "summary": "Numbered golang-migrate SQL files in /migrations (000001 to 000013), applied by make migrate against the Compose Postgres through scripts/migrate.sh",
+   "tags": [
+    "migrations",
+    "golang-migrate",
+    "migrate",
+    "schema",
+    "sql",
+    "ddl",
+    "make migrate",
+    "down migration",
+    "migrate-down",
+    "trigger",
+    "partial index",
+    "check constraint",
+    "composite index"
+   ],
+   "sources": [
+    "migrations/000001_create_users_table.up.sql:1-19",
+    "migrations/000012_console_tokens.up.sql:1-29",
+    "migrations/000013_audit_log_tenant_at.up.sql:1-6",
+    "migrations/000013_audit_log_tenant_at.down.sql:1",
+    "migrations/000009_audit_log_fault_injection.up.sql:6-17",
+    "Makefile:73-82",
+    "scripts/migrate.sh:1-2",
+    "docs/ARCHITECTURE.md:104-111"
+   ],
+   "file": ".claude/knowledge/nodes/workflow-migrations.md"
+  },
+  {
+   "id": "workflow-precommit-hook",
+   "kind": "workflow",
+   "title": "Pre-commit hook and staged secret scan",
+   "summary": ".githooks/pre-commit, enabled by make hooks-install, blocks commits with staged secrets, unformatted or unvetted Go, or failing tests",
+   "tags": [
+    "pre-commit",
+    "git hook",
+    "githooks",
+    "hooks-install",
+    "secrets",
+    "secret scan",
+    "gofmt",
+    "goimports",
+    "go vet",
+    "commit gate",
+    "no-verify",
+    "hooksPath"
+   ],
+   "sources": [
+    ".githooks/pre-commit:1-57",
+    "scripts/check-staged-secrets.sh:8-86",
+    "Makefile:169-170"
+   ],
+   "file": ".claude/knowledge/nodes/workflow-precommit-hook.md"
+  }
+ ],
+ "edges": [
+  {
+   "from": "api-console-routes",
+   "to": "module-console",
+   "type": "implements"
+  },
+  {
+   "from": "api-console-routes",
+   "to": "module-console-auth",
+   "type": "depends_on"
+  },
+  {
+   "from": "api-console-routes",
+   "to": "decision-console-host-allowlist",
+   "type": "related"
+  },
+  {
+   "from": "api-console-routes",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "module-logging",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "module-webhook",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "decision-console-host-allowlist",
+   "type": "related"
+  },
+  {
+   "from": "api-env-vars",
+   "to": "gotcha-container-log-dir",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-errors",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "api-scim-errors",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-errors",
+   "to": "module-apidocs",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-errors",
+   "to": "gotcha-scim-idp-quirks",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-errors",
+   "to": "gotcha-refused-mutation-audit-best-effort",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-filter",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "api-scim-filter",
+   "to": "decision-scim-strict-filter",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-filter",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-filter",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "decision-audit-in-transaction",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "component-scim-extended-attributes",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-patch",
+   "to": "model-scim-resources",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "api-scim-filter",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "component-scim-auth",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "model-scim-resources",
+   "type": "related"
+  },
+  {
+   "from": "api-scim-routes",
+   "to": "module-apidocs",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-scim",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-webhook",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-console",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-console-auth",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-apidocs",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-logging",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "module-aria",
+   "type": "depends_on"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "entrypoint-cmd-server-main",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "entrypoint-cmd-scimage-admin-main",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "entrypoint-cmd-aria-main",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "workflow-ci",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "workflow-precommit-hook",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-audit-in-transaction",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-tenant-scoping",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-request-timeout-before-auth",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-console-separate-listener",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-aria-advisory-only",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "decision-stdlib-and-raw-sql",
+   "type": "decided_by"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "glossary-core-terms",
+   "type": "related"
+  },
+  {
+   "from": "architecture-overview",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "workflow-ci",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "workflow-precommit-hook",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "gotcha-bare-go-test-skips-postgres",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "api-env-vars",
+   "type": "related"
+  },
+  {
+   "from": "command-dev-commands",
+   "to": "entrypoint-cmd-aria-main",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-auth",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "component-scim-auth",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-auth",
+   "to": "decision-scim-uniform-401",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-auth",
+   "to": "gotcha-scim-tenant-path-parsing",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-auth",
+   "to": "component-scim-ratelimit",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-auth",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-extended-attributes",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "component-scim-extended-attributes",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "component-scim-extended-attributes",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-extended-attributes",
+   "to": "model-scim-resources",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-extended-attributes",
+   "to": "gotcha-scim-idp-quirks",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-ratelimit",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "component-scim-ratelimit",
+   "to": "component-scim-auth",
+   "type": "depends_on"
+  },
+  {
+   "from": "component-scim-ratelimit",
+   "to": "gotcha-scim-unauthenticated-not-limited",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-ratelimit",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-request-middleware",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "component-scim-request-middleware",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-request-middleware",
+   "to": "gotcha-scim-idp-quirks",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-request-middleware",
+   "to": "gotcha-request-body-logging-opt-in",
+   "type": "related"
+  },
+  {
+   "from": "component-scim-request-middleware",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "decision-audit-in-transaction",
+   "type": "decided_by"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "gotcha-refused-mutation-audit-best-effort",
+   "type": "related"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "gotcha-aria-partial-review-count",
+   "type": "related"
+  },
+  {
+   "from": "data-model-audit-log",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "data-model-core-users-groups",
+   "to": "data-model-tenants-tokens",
+   "type": "depends_on"
+  },
+  {
+   "from": "data-model-core-users-groups",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "data-model-core-users-groups",
+   "to": "decision-tenant-scoping",
+   "type": "related"
+  },
+  {
+   "from": "data-model-core-users-groups",
+   "to": "gotcha-tenant-migration-needs-empty-tables",
+   "type": "related"
+  },
+  {
+   "from": "data-model-core-users-groups",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "data-model-tenants-tokens",
+   "to": "decision-token-hashing",
+   "type": "related"
+  },
+  {
+   "from": "data-model-tenants-tokens",
+   "to": "decision-tenant-scoping",
+   "type": "related"
+  },
+  {
+   "from": "data-model-tenants-tokens",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "data-model-tenants-tokens",
+   "to": "data-model-core-users-groups",
+   "type": "related"
+  },
+  {
+   "from": "data-model-tenants-tokens",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "data-model-webhook-outbox",
+   "to": "decision-audit-in-transaction",
+   "type": "related"
+  },
+  {
+   "from": "data-model-webhook-outbox",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "data-model-webhook-outbox",
+   "to": "gotcha-webhook-lease-covers-batch",
+   "type": "related"
+  },
+  {
+   "from": "decision-aria-advisory-only",
+   "to": "module-aria",
+   "type": "decided_by"
+  },
+  {
+   "from": "decision-aria-advisory-only",
+   "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "decision-aria-advisory-only",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-aria-advisory-only",
+   "to": "decision-audit-in-transaction",
+   "type": "related"
+  },
+  {
+   "from": "decision-aria-advisory-only",
+   "to": "gotcha-aria-partial-review-count",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "data-model-webhook-outbox",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "gotcha-refused-mutation-audit-best-effort",
+   "type": "related"
+  },
+  {
+   "from": "decision-audit-in-transaction",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-console-host-allowlist",
+   "to": "module-console",
+   "type": "decided_by"
+  },
+  {
+   "from": "decision-console-host-allowlist",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-host-allowlist",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-host-allowlist",
+   "to": "gotcha-console-docker-bind-address",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-host-allowlist",
+   "to": "api-env-vars",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-separate-listener",
+   "to": "module-console",
+   "type": "decided_by"
+  },
+  {
+   "from": "decision-console-separate-listener",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-separate-listener",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-separate-listener",
+   "to": "entrypoint-cmd-server-main",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-separate-listener",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-token-csrf",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-token-csrf",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-token-csrf",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "entrypoint-cmd-scimage-admin-main",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "decision-token-hashing",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "decision-scim-uniform-401",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "decision-console-separate-listener",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-real-postgres-tests",
+   "to": "workflow-ci",
+   "type": "related"
+  },
+  {
+   "from": "decision-real-postgres-tests",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "decision-real-postgres-tests",
+   "to": "gotcha-bare-go-test-skips-postgres",
+   "type": "related"
+  },
+  {
+   "from": "decision-real-postgres-tests",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "decision-real-postgres-tests",
+   "to": "workflow-precommit-hook",
+   "type": "related"
+  },
+  {
+   "from": "decision-request-timeout-before-auth",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-request-timeout-before-auth",
+   "to": "component-scim-ratelimit",
+   "type": "related"
+  },
+  {
+   "from": "decision-request-timeout-before-auth",
+   "to": "component-scim-auth",
+   "type": "related"
+  },
+  {
+   "from": "decision-request-timeout-before-auth",
+   "to": "gotcha-scim-unauthenticated-not-limited",
+   "type": "related"
+  },
+  {
+   "from": "decision-request-timeout-before-auth",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-scim-strict-filter",
+   "to": "api-scim-filter",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-scim-strict-filter",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-scim-uniform-401",
+   "to": "component-scim-auth",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-scim-uniform-401",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-scim-uniform-401",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "decision-stdlib-and-raw-sql",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "decision-stdlib-and-raw-sql",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "decision-stdlib-and-raw-sql",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "decision-stdlib-and-raw-sql",
+   "to": "decision-real-postgres-tests",
+   "type": "related"
+  },
+  {
+   "from": "decision-stdlib-and-raw-sql",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-tenant-scoping",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "decision-tenant-scoping",
+   "to": "data-model-core-users-groups",
+   "type": "related"
+  },
+  {
+   "from": "decision-tenant-scoping",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "decision-tenant-scoping",
+   "to": "gotcha-tenant-migration-needs-empty-tables",
+   "type": "related"
+  },
+  {
+   "from": "decision-token-hashing",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "decision-token-hashing",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "decision-token-hashing",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "decision-user-soft-delete",
+   "to": "data-model-core-users-groups",
+   "type": "related"
+  },
+  {
+   "from": "decision-user-soft-delete",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "decision-user-soft-delete",
+   "to": "decision-audit-in-transaction",
+   "type": "related"
+  },
+  {
+   "from": "decision-user-soft-delete",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "decision-webhook-retry-classification",
+   "to": "module-webhook",
+   "type": "decided_by"
+  },
+  {
+   "from": "decision-webhook-retry-classification",
+   "to": "data-model-webhook-outbox",
+   "type": "depends_on"
+  },
+  {
+   "from": "decision-webhook-retry-classification",
+   "to": "gotcha-webhook-lease-covers-batch",
+   "type": "related"
+  },
+  {
+   "from": "decision-webhook-signed-payload",
+   "to": "module-webhook",
+   "type": "decided_by"
+  },
+  {
+   "from": "decision-webhook-signed-payload",
+   "to": "module-webhook",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "component-scim-request-middleware",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "decision-stdlib-and-raw-sql",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "module-webhook",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "doc-contributing",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "doc-contributing",
+   "to": "workflow-precommit-hook",
+   "type": "related"
+  },
+  {
+   "from": "doc-contributing",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "doc-contributing",
+   "to": "api-env-vars",
+   "type": "related"
+  },
+  {
+   "from": "doc-readme",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "doc-readme",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "doc-readme",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "doc-readme",
+   "to": "gotcha-console-docker-bind-address",
+   "type": "related"
+  },
+  {
+   "from": "doc-readme",
+   "to": "module-apidocs",
+   "type": "related"
+  },
+  {
+   "from": "doc-readme",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "entrypoint-cmd-aria-main",
+   "to": "module-aria",
+   "type": "calls"
+  },
+  {
+   "from": "entrypoint-cmd-aria-main",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "entrypoint-cmd-aria-main",
+   "to": "decision-aria-advisory-only",
+   "type": "implements"
+  },
+  {
+   "from": "entrypoint-cmd-aria-main",
+   "to": "entrypoint-cmd-scimage-admin-main",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-aria-main",
+   "to": "gotcha-aria-partial-review-count",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-aria-main",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-scimage-admin-main",
+   "to": "module-store",
+   "type": "calls"
+  },
+  {
+   "from": "entrypoint-cmd-scimage-admin-main",
+   "to": "module-webhook",
+   "type": "calls"
+  },
+  {
+   "from": "entrypoint-cmd-scimage-admin-main",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "entrypoint-cmd-scimage-admin-main",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-scimage-admin-main",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-scimage-admin-main",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "module-scim",
+   "type": "calls"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "module-console",
+   "type": "calls"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "module-webhook",
+   "type": "calls"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "module-logging",
+   "type": "depends_on"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "module-apidocs",
+   "type": "depends_on"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "decision-console-separate-listener",
+   "type": "decided_by"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "gotcha-console-docker-bind-address",
+   "type": "related"
+  },
+  {
+   "from": "entrypoint-cmd-server-main",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "architecture-overview",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "module-webhook",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "decision-user-soft-delete",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "glossary-core-terms",
+   "to": "data-model-webhook-outbox",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-aria-partial-review-count",
+   "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-aria-partial-review-count",
+   "to": "entrypoint-cmd-aria-main",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-aria-partial-review-count",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-aria-partial-review-count",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-aria-partial-review-count",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-bare-go-test-skips-postgres",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-bare-go-test-skips-postgres",
+   "to": "workflow-ci",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-bare-go-test-skips-postgres",
+   "to": "workflow-precommit-hook",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-bare-go-test-skips-postgres",
+   "to": "decision-real-postgres-tests",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-console-docker-bind-address",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-console-docker-bind-address",
+   "to": "decision-console-separate-listener",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-console-docker-bind-address",
+   "to": "decision-console-host-allowlist",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-console-docker-bind-address",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-console-docker-bind-address",
+   "to": "doc-readme",
+   "type": "documented_in"
+  },
+  {
+   "from": "gotcha-container-log-dir",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-container-log-dir",
+   "to": "api-env-vars",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-container-log-dir",
+   "to": "module-logging",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-refused-mutation-audit-best-effort",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-refused-mutation-audit-best-effort",
+   "to": "decision-audit-in-transaction",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-refused-mutation-audit-best-effort",
+   "to": "module-store",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-refused-mutation-audit-best-effort",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-refused-mutation-audit-best-effort",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-refused-mutation-audit-best-effort",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-request-body-logging-opt-in",
+   "to": "module-logging",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-request-body-logging-opt-in",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-request-body-logging-opt-in",
+   "to": "component-scim-request-middleware",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-request-body-logging-opt-in",
+   "to": "api-env-vars",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-request-body-logging-opt-in",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "gotcha-scim-idp-quirks",
+   "to": "model-scim-resources",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-idp-quirks",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-idp-quirks",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-tenant-path-parsing",
+   "to": "component-scim-auth",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-tenant-path-parsing",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-tenant-path-parsing",
+   "to": "decision-tenant-scoping",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-unauthenticated-not-limited",
+   "to": "component-scim-ratelimit",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-unauthenticated-not-limited",
+   "to": "component-scim-auth",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-scim-unauthenticated-not-limited",
+   "to": "decision-scim-uniform-401",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-tenant-migration-needs-empty-tables",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-tenant-migration-needs-empty-tables",
+   "to": "decision-tenant-scoping",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-tenant-migration-needs-empty-tables",
+   "to": "data-model-core-users-groups",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-webhook-lease-covers-batch",
+   "to": "module-webhook",
+   "type": "related"
+  },
+  {
+   "from": "gotcha-webhook-lease-covers-batch",
+   "to": "data-model-webhook-outbox",
+   "type": "related"
+  },
+  {
+   "from": "model-scim-resources",
+   "to": "module-scim",
+   "type": "implements"
+  },
+  {
+   "from": "model-scim-resources",
+   "to": "api-scim-errors",
+   "type": "depends_on"
+  },
+  {
+   "from": "model-scim-resources",
+   "to": "gotcha-scim-idp-quirks",
+   "type": "related"
+  },
+  {
+   "from": "model-scim-resources",
+   "to": "component-scim-extended-attributes",
+   "type": "related"
+  },
+  {
+   "from": "module-apidocs",
+   "to": "doc-readme",
+   "type": "documented_in"
+  },
+  {
+   "from": "module-apidocs",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "module-apidocs",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "module-apidocs",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "module-apidocs",
+   "to": "component-scim-ratelimit",
+   "type": "related"
+  },
+  {
+   "from": "module-apidocs",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "module-aria",
+   "to": "decision-aria-advisory-only",
+   "type": "implements"
+  },
+  {
+   "from": "module-aria",
+   "to": "data-model-audit-log",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-aria",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-aria",
+   "to": "api-console-routes",
+   "type": "related"
+  },
+  {
+   "from": "module-aria",
+   "to": "entrypoint-cmd-aria-main",
+   "type": "related"
+  },
+  {
+   "from": "module-aria",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "module-aria",
+   "to": "gotcha-aria-partial-review-count",
+   "type": "related"
+  },
+  {
+   "from": "module-console-auth",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-console-auth",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "module-console-auth",
+   "to": "decision-console-token-csrf",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console-auth",
+   "to": "decision-console-host-allowlist",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console-auth",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console-auth",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "module-console",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-console",
+   "to": "module-scim",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-console",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "module-console",
+   "to": "api-console-routes",
+   "type": "related"
+  },
+  {
+   "from": "module-console",
+   "to": "decision-console-separate-listener",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console",
+   "to": "decision-console-token-csrf",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console",
+   "to": "decision-console-host-allowlist",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console",
+   "to": "module-apidocs",
+   "type": "related"
+  },
+  {
+   "from": "module-console",
+   "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "module-console",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "module-logging",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "module-logging",
+   "to": "gotcha-request-body-logging-opt-in",
+   "type": "related"
+  },
+  {
+   "from": "module-logging",
+   "to": "entrypoint-cmd-server-main",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-scim",
+   "to": "architecture-overview",
+   "type": "documented_in"
+  },
+  {
+   "from": "module-scim",
+   "to": "api-scim-routes",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "component-scim-auth",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "component-scim-ratelimit",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "component-scim-request-middleware",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "model-scim-resources",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "api-scim-filter",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "component-scim-extended-attributes",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "decision-audit-in-transaction",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-scim",
+   "to": "decision-scim-strict-filter",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "decision-scim-uniform-401",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "gotcha-scim-tenant-path-parsing",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "gotcha-scim-idp-quirks",
+   "type": "related"
+  },
+  {
+   "from": "module-scim",
+   "to": "gotcha-scim-unauthenticated-not-limited",
+   "type": "related"
+  },
+  {
+   "from": "module-store",
+   "to": "data-model-core-users-groups",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-store",
+   "to": "data-model-tenants-tokens",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-store",
+   "to": "data-model-audit-log",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-store",
+   "to": "data-model-webhook-outbox",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-store",
+   "to": "decision-audit-in-transaction",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-store",
+   "to": "decision-tenant-scoping",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-store",
+   "to": "decision-token-hashing",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-store",
+   "to": "module-scim",
+   "type": "related"
+  },
+  {
+   "from": "module-store",
+   "to": "api-scim-patch",
+   "type": "related"
+  },
+  {
+   "from": "module-store",
+   "to": "api-scim-errors",
+   "type": "related"
+  },
+  {
+   "from": "module-store",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "module-webhook",
+   "to": "data-model-webhook-outbox",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-webhook",
+   "to": "module-store",
+   "type": "depends_on"
+  },
+  {
+   "from": "module-webhook",
+   "to": "decision-audit-in-transaction",
+   "type": "related"
+  },
+  {
+   "from": "module-webhook",
+   "to": "decision-webhook-signed-payload",
+   "type": "related"
+  },
+  {
+   "from": "module-webhook",
+   "to": "decision-webhook-retry-classification",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-webhook",
+   "to": "gotcha-webhook-lease-covers-batch",
+   "type": "related"
+  },
+  {
+   "from": "module-webhook",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "module-webhook",
+   "to": "entrypoint-cmd-server-main",
+   "type": "related"
+  },
+  {
+   "from": "workflow-ci",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "workflow-ci",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "workflow-ci",
+   "to": "workflow-precommit-hook",
+   "type": "related"
+  },
+  {
+   "from": "workflow-ci",
+   "to": "workflow-docker",
+   "type": "related"
+  },
+  {
+   "from": "workflow-ci",
+   "to": "decision-real-postgres-tests",
+   "type": "related"
+  },
+  {
+   "from": "workflow-ci",
+   "to": "gotcha-bare-go-test-skips-postgres",
+   "type": "related"
+  },
+  {
+   "from": "workflow-docker",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "workflow-docker",
+   "to": "api-env-vars",
+   "type": "related"
+  },
+  {
+   "from": "workflow-docker",
+   "to": "workflow-migrations",
+   "type": "related"
+  },
+  {
+   "from": "workflow-docker",
+   "to": "gotcha-console-docker-bind-address",
+   "type": "related"
+  },
+  {
+   "from": "workflow-docker",
+   "to": "doc-readme",
+   "type": "related"
+  },
+  {
+   "from": "workflow-docker",
+   "to": "doc-readme",
+   "type": "documented_in"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "data-model-core-users-groups",
+   "type": "related"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "data-model-audit-log",
+   "type": "related"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "data-model-webhook-outbox",
+   "type": "related"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "gotcha-tenant-migration-needs-empty-tables",
+   "type": "related"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "workflow-migrations",
+   "to": "doc-architecture",
+   "type": "documented_in"
+  },
+  {
+   "from": "workflow-precommit-hook",
+   "to": "command-dev-commands",
+   "type": "related"
+  },
+  {
+   "from": "workflow-precommit-hook",
+   "to": "workflow-ci",
+   "type": "related"
+  },
+  {
+   "from": "workflow-precommit-hook",
+   "to": "gotcha-bare-go-test-skips-postgres",
+   "type": "related"
+  }
+ ]
+}

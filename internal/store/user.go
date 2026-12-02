@@ -28,7 +28,7 @@ type User struct {
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
 
-	// ExtendedAttributes is the raw JSONB blob of registered extra attributes —
+	// ExtendedAttributes is the raw JSONB blob of registered extra attributes:
 	// extra top-level SCIM keys a tenant opted into rather than the server
 	// modelling them as typed columns. json.RawMessage so it rides
 	// the audit before/after images as raw JSON rather than base64, and is
@@ -77,9 +77,9 @@ type Change struct {
 }
 
 // Postgres only gained OLD/NEW in RETURNING at 18, so on 16 the before-image
-// comes from a CTE reading the row in the same statement as the UPDATE. Both
-// sub-statements see one snapshot, so this is atomic — no read-then-write gap
-// where a concurrent update could slip between the two halves of an audit entry.
+// comes from a CTE reading the row in the same statement as the UPDATE. Every
+// writer takes lockUserTx first, so that statement's snapshot already holds any
+// write it queued behind and the before-image is the row it actually replaces.
 var (
 	beforeColumns = qualify("b")
 	afterColumns  = qualify("a")
@@ -98,9 +98,11 @@ func qualify(alias string) string {
 // RFC 7644 §3.4.2.4 allows a provider maximum.
 const MaxPageSize = 200
 
-// Named in migrations/000005_multi_tenancy.up.sql. Matching on it keeps a
-// unique index added later from being misreported as a userName clash.
-const uniqueUserNameIndex = "idx_users_tenant_username"
+// Named in migrations/000005_multi_tenancy.up.sql.
+const (
+	uniqueUserNameIndex       = "idx_users_tenant_username"
+	uniqueUserExternalIDIndex = "idx_users_tenant_external_id"
+)
 
 // pgx.Rows satisfies pgx.Row, so single- and multi-row queries share this.
 func scanUser(row pgx.Row) (*User, error) {
@@ -148,7 +150,7 @@ func scanChange(row pgx.Row) (*Change, error) {
 
 // CreateUser returns the stored row, so the caller gets the server-assigned id
 // and timestamps. The clash is case-insensitive: RFC 7643 makes userName
-// caseExact=false, so "bjensen" and "BJensen" are the same identity — within
+// caseExact=false, so "bjensen" and "BJensen" are the same identity, within
 // one tenant; two tenants can each provision their own "bjensen".
 func (s *Store) CreateUser(ctx context.Context, tenantID string, u *User, rec AuditRecord) (*User, error) {
 	const q = `INSERT INTO users (tenant_id, user_name, external_id, given_name, family_name, email, active, extended_attributes)
@@ -165,8 +167,12 @@ func (s *Store) CreateUser(ctx context.Context, tenantID string, u *User, rec Au
 		tenantID, u.UserName, u.ExternalID, u.GivenName, u.FamilyName, u.Email, u.Active, jsonbParam(u.ExtendedAttributes)))
 	if err != nil {
 		if isUniqueViolation(err) {
-			s.auditRefusal(ctx, rec, ResourceUser, ActionCreate, "", "duplicate userName")
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionCreate, "", "duplicate userName")
 			return nil, fmt.Errorf("create user %q: %w", u.UserName, ErrDuplicateUserName)
+		}
+		if isUniqueViolationOn(err, uniqueUserExternalIDIndex) {
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionCreate, "", "duplicate externalId")
+			return nil, fmt.Errorf("create user %q: %w", u.UserName, ErrDuplicateExternalID)
 		}
 		return nil, fmt.Errorf("create user %q: %w", u.UserName, err)
 	}
@@ -186,8 +192,8 @@ func (s *Store) CreateUser(ctx context.Context, tenantID string, u *User, rec Au
 }
 
 // GetUser is scoped by tenant as well as id, so a token from one tenant
-// naming another tenant's real user id gets the same 404 as a made-up one —
-// isolation holds even when the caller already knows a valid UUID.
+// naming another tenant's real user id gets the same 404 as a made-up one,
+// so isolation holds even when the caller already knows a valid UUID.
 func (s *Store) GetUser(ctx context.Context, tenantID, id string) (*User, error) {
 	const q = `SELECT ` + userColumns + ` FROM users WHERE tenant_id = $1 AND id = $2`
 
@@ -206,7 +212,8 @@ func (s *Store) GetUser(ctx context.Context, tenantID, id string) (*User, error)
 // The count is a separate query, not a count(*) OVER () window: a window
 // returns nothing once the offset passes the end of the table, reporting 0 for
 // a page a client can legitimately ask for. The two aren't in a transaction, so
-// a concurrent insert can land between them — not worth repeatable-read here.
+// a concurrent insert can land between them, but that's not worth
+// repeatable-read here.
 //
 // created_at ties are broken by id, since a bulk insert shares one now() and
 // paging would otherwise skip or repeat rows. Inactive users are included:
@@ -254,6 +261,87 @@ func (s *Store) ListUsers(ctx context.Context, tenantID string, limit, offset in
 // left alone; updated_at is set here rather than by a trigger. It returns both
 // images so the audit log records what actually changed.
 func (s *Store) UpdateUser(ctx context.Context, tenantID, id string, u *User, rec AuditRecord) (*Change, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("update user %q: begin: %w", id, err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
+
+	if _, err := lockUserTx(ctx, tx, tenantID, id); err != nil {
+		if isMissingRow(err) {
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionReplace, id, "no such user")
+			return nil, fmt.Errorf("update user %q: %w", id, ErrNotFound)
+		}
+		return nil, fmt.Errorf("update user %q: %w", id, err)
+	}
+
+	change, err := s.replaceUserTx(ctx, tx, tenantID, id, u, rec)
+	if err != nil {
+		return nil, fmt.Errorf("update user %q: %w", id, err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("update user %q: commit: %w", id, err)
+	}
+	return change, nil
+}
+
+// PatchUser is PATCH /Users/{id}: patch turns the current user into its full
+// replacement while the row is locked, so concurrent writes to one user apply
+// one after the other and none writes back a stale read (a lost active=false
+// would silently reactivate a deprovisioned user).
+//
+// patch runs inside the transaction: it must do no I/O and must not modify its
+// argument. An error from it refuses the PATCH and is returned wrapped; only
+// the refusal entry is written. Its detail is fixed, never the error's text,
+// which can carry request input. A missing user is ErrNotFound, also refused.
+func (s *Store) PatchUser(ctx context.Context, tenantID, id string, patch func(*User) (*User, error), rec AuditRecord) (*Change, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("patch user %q: begin: %w", id, err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
+
+	current, err := lockUserTx(ctx, tx, tenantID, id)
+	if err != nil {
+		if isMissingRow(err) {
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionReplace, id, "no such user")
+			return nil, fmt.Errorf("patch user %q: %w", id, ErrNotFound)
+		}
+		return nil, fmt.Errorf("patch user %q: %w", id, err)
+	}
+
+	u, err := patch(current)
+	if err != nil {
+		s.refuseTx(ctx, tx, rec, ResourceUser, ActionReplace, id, "invalid patch")
+		return nil, fmt.Errorf("patch user %q: %w", id, err)
+	}
+
+	change, err := s.replaceUserTx(ctx, tx, tenantID, id, u, rec)
+	if err != nil {
+		return nil, fmt.Errorf("patch user %q: %w", id, err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("patch user %q: commit: %w", id, err)
+	}
+	return change, nil
+}
+
+// lockUserTx reads a user and locks its row until the transaction ends. Every
+// user writer takes it before its UPDATE. FOR NO KEY UPDATE, not FOR UPDATE:
+// a group write key-share-locks each member's row through the group_members
+// foreign key, and FOR UPDATE would make user and group writes wait on each
+// other.
+func lockUserTx(ctx context.Context, tx pgx.Tx, tenantID, id string) (*User, error) {
+	const q = `SELECT ` + userColumns + ` FROM users WHERE tenant_id = $1 AND id = $2 FOR NO KEY UPDATE`
+	return scanUser(tx.QueryRow(ctx, q, tenantID, id))
+}
+
+// replaceUserTx writes u over the user the caller locked, with its audit entry
+// and change event, inside the caller's transaction. PATCH records the same
+// replace action a PUT does. A refusal ends tx here, before it is recorded.
+func (s *Store) replaceUserTx(ctx context.Context, tx pgx.Tx, tenantID, id string, u *User, rec AuditRecord) (*Change, error) {
 	q := `WITH b AS (
 	          SELECT ` + userColumns + ` FROM users WHERE tenant_id = $1 AND id = $2
 	      ), a AS (
@@ -271,37 +359,26 @@ func (s *Store) UpdateUser(ctx context.Context, tenantID, id string, u *User, re
 	      )
 	      SELECT ` + beforeColumns + `, ` + afterColumns + ` FROM b, a`
 
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("update user %q: begin: %w", id, err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
-
 	change, err := scanChange(tx.QueryRow(ctx, q,
 		tenantID, id, u.UserName, u.ExternalID, u.GivenName, u.FamilyName, u.Email, u.Active, jsonbParam(u.ExtendedAttributes)))
 	if err != nil {
-		switch {
-		case isMissingRow(err):
-			s.auditRefusal(ctx, rec, ResourceUser, ActionReplace, id, "no such user")
-			return nil, fmt.Errorf("update user %q: %w", id, ErrNotFound)
-		case isUniqueViolation(err):
-			s.auditRefusal(ctx, rec, ResourceUser, ActionReplace, id, "duplicate userName")
-			return nil, fmt.Errorf("update user %q: %w", id, ErrDuplicateUserName)
-		default:
-			return nil, fmt.Errorf("update user %q: %w", id, err)
+		if isUniqueViolation(err) {
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionReplace, id, "duplicate userName")
+			return nil, ErrDuplicateUserName
 		}
+		if isUniqueViolationOn(err, uniqueUserExternalIDIndex) {
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionReplace, id, "duplicate externalId")
+			return nil, ErrDuplicateExternalID
+		}
+		return nil, err
 	}
 
 	if err := insertAudit(ctx, tx, rec, ResourceUser, ActionReplace, id, ResultSuccess, "", change.Before, change.After); err != nil {
-		return nil, fmt.Errorf("update user %q: %w", id, err)
+		return nil, err
 	}
 
 	if err := s.enqueueChange(ctx, tx, tenantID, changeEventType(change.Before, change.After), id, change.Before, change.After); err != nil {
-		return nil, fmt.Errorf("update user %q: %w", id, err)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("update user %q: commit: %w", id, err)
+		return nil, err
 	}
 	return change, nil
 }
@@ -325,12 +402,16 @@ func (s *Store) DeactivateUser(ctx context.Context, tenantID, id string, rec Aud
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
 
-	change, err := scanChange(tx.QueryRow(ctx, q, tenantID, id))
-	if err != nil {
+	if _, err := lockUserTx(ctx, tx, tenantID, id); err != nil {
 		if isMissingRow(err) {
-			s.auditRefusal(ctx, rec, ResourceUser, ActionDeactivate, id, "no such user")
+			s.refuseTx(ctx, tx, rec, ResourceUser, ActionDeactivate, id, "no such user")
 			return nil, fmt.Errorf("deactivate user %q: %w", id, ErrNotFound)
 		}
+		return nil, fmt.Errorf("deactivate user %q: %w", id, err)
+	}
+
+	change, err := scanChange(tx.QueryRow(ctx, q, tenantID, id))
+	if err != nil {
 		return nil, fmt.Errorf("deactivate user %q: %w", id, err)
 	}
 
@@ -349,7 +430,7 @@ func (s *Store) DeactivateUser(ctx context.Context, tenantID, id string, rec Aud
 }
 
 // 22P02 is invalid_text_representation. id is the only non-text parameter these
-// queries bind, so it can only be a junk uuid — a 404 to a client, not a 500.
+// queries bind, so it can only be a junk uuid: a 404 to a client, not a 500.
 func isMissingRow(err error) bool {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true
@@ -364,7 +445,7 @@ func isUniqueViolation(err error) bool {
 
 // jsonbParam binds a JSONB column parameter. An empty blob becomes SQL NULL;
 // otherwise the raw JSON is sent as a string, which Postgres parses into the
-// jsonb column — sending the []byte directly would be bound as bytea and
+// jsonb column; sending the []byte directly would be bound as bytea and
 // rejected.
 func jsonbParam(raw json.RawMessage) any {
 	if len(raw) == 0 {

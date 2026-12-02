@@ -1,14 +1,31 @@
-# 🛡️ Threat Model
+# 🔒 Threat Model
 
 This document walks SCIMage's trust boundaries, the assets on each side, the
 threats that cross them, and the mitigations already in the code. It also states
 the assumptions the design makes about its deployment and the risks it
 deliberately leaves to the operator.
 
-It is a working threat model for a self-hosted server, not a formal
+It is a working threat model for a self-hosted server and carries no formal
 certification. The mechanisms named here are implemented and covered by tests;
 [ARCHITECTURE.md](ARCHITECTURE.md) has the detail, and [SECURITY.md](../SECURITY.md)
 has the reporting process.
+
+<!-- toc -->
+## 📑 Contents
+
+- [Scope](#-scope)
+- [Assets](#-assets)
+- [Trust boundaries](#-trust-boundaries)
+- [Threats and mitigations](#-threats-and-mitigations)
+  - [B1: Identity provider to server](#-b1-identity-provider-to-server)
+  - [B2: Server to Postgres](#-b2-server-to-postgres)
+  - [B3: Server to webhook receiver](#-b3-server-to-webhook-receiver)
+  - [B4: Operator to admin CLI](#-b4-operator-to-admin-cli)
+  - [B5: ARIA](#-b5-aria)
+  - [B6: Operator to admin console](#-b6-operator-to-admin-console)
+- [Assumptions and residual risks](#-assumptions-and-residual-risks)
+
+<!-- /toc -->
 
 ## 🎯 Scope
 
@@ -54,7 +71,7 @@ receiver. Each is an assumption listed at the end.
 
 ## 🔒 Threats and mitigations
 
-### B1: Identity provider to server
+### 🌐 B1: Identity provider to server
 
 - **Spoofing a caller / stolen or forged token.** Tokens are
   `scimage_<keyID>_<secret>`; only `sha256(secret)` is stored. Verification looks
@@ -70,10 +87,12 @@ receiver. Each is an assumption listed at the end.
   `tenant_id`, including lookups by id. A valid token for one tenant naming
   another tenant's real resource id gets the same `404` as a made-up id, so the
   isolation is structural. Covered by cross-tenant tests.
-- **Reaching an unauthenticated path.** `Routes()` wraps the whole surface in the
-  token check, and unknown paths are rejected uniformly, so there is no
-  before-auth path to probe and responses don't distinguish real resources from
-  invented ones to an unauthenticated caller.
+- **Reaching an unauthenticated path.** `Routes()` wraps the whole SCIM surface
+  in the token check, and unknown paths are rejected uniformly, so the SCIM
+  handler has no before-auth path to probe and its responses don't distinguish
+  real resources from invented ones to an unauthenticated caller. Three paths
+  are mounted outside it on purpose: `/healthz`, `/readyz` and `/docs`. None
+  carries tenant data.
 - **Tampering via malformed payloads.** Every payload is validated against the
   expected schema before it touches the database. A body `id` that contradicts the
   path (which the spec makes read-only) is refused. Request bodies are capped
@@ -83,14 +102,19 @@ receiver. Each is an assumption listed at the end.
   writes an `audit_log` row (actor, action, resource type, target id, timestamp,
   before/after) **inside the transaction that makes the change**, so the record
   and the change commit together or not at all. Refused mutations are recorded
-  too, so a burst of denials is visible. The audit actor's IP comes from the
-  connection, not a caller-supplied `X-Forwarded-For`, which would otherwise let a
-  caller forge the recorded origin.
+  too, as `denied` rows written separately after any open transaction rolls
+  back, so a burst of denials is visible. That write is best-effort: it ignores
+  client disconnects, times out after 5 seconds, and logs a failure. A failed
+  authentication (`401`) or a rate-limited request (`429`) writes no audit row
+  and logs one warning with the key id, so those are visible
+  in the logs. The audit actor's IP comes from the
+  connection and ignores any caller-supplied `X-Forwarded-For`, which would
+  otherwise let a caller forge the recorded origin.
 - **Denial of service (authenticated).** Rate limiting is per authenticated
   caller (token-bucket), so one tenant's flood spends only its own budget. See the
   residual-risk note on pre-authentication volume.
 
-### B2: Server to Postgres
+### 💾 B2: Server to Postgres
 
 - **Injection.** Queries are parameterized throughout `internal/store`; no SQL is
   built by string concatenation from request data.
@@ -98,7 +122,7 @@ receiver. Each is an assumption listed at the end.
   percent-encoded when assembled from parts so reserved characters can't corrupt
   the connection string. Credentials are never logged.
 
-### B3: Server to webhook receiver
+### 🔔 B3: Server to webhook receiver
 
 - **Forged events at the receiver.** Deliveries are signed with HMAC-SHA256 over
   the timestamp, delivery id, event type and body. Signing the timestamp lets a
@@ -107,23 +131,24 @@ receiver. Each is an assumption listed at the end.
   nothing goes out unsigned.
 - **Exfiltration via redirect (information disclosure).** The payload carries user
   attributes and is signed for the configured host only. Redirects are never
-  followed: a `3xx` is reported for the operator, not chased to another host.
+  followed: a `3xx` is reported for the operator and never chased to another host.
   Plaintext `http` is refused unless explicitly opted in for a local receiver.
 - **A hostile receiver response.** The error body stored in `last_error` is read
   bounded, truncated in runes, and stripped of NUL and invalid UTF-8, so a
   malformed or oversized response can't stream unbounded data into a column or
   wedge a delivery.
 
-### B4: Operator to admin CLI
+### 🧰 B4: Operator to admin CLI
 
 - **Repudiation of privileged actions.** Creating a tenant, issuing a token and
   revoking one each write an `admin_audit_log` entry in the same transaction as
   the action, naming a real operator by default (`$USER`, overridable).
-- **Keeping the privileged surface off the network.** Tenant and token
-  administration is a CLI against the database, not an HTTP endpoint, so it isn't
-  reachable from the internet at all.
+- **Keeping the privileged surface off the SCIM listener.** Tenant and token
+  administration is a CLI against the database, and the SCIM listener has no
+  endpoint for it. The opt-in console exposes the same actions on a separate
+  listener, covered in B6.
 
-### B5: ARIA
+### 🤖 B5: ARIA
 
 - **The advisory-only guarantee (tampering with decisions).** ARIA computes its
   signals in deterministic Go and calls an LLM only to narrate already-computed
@@ -136,7 +161,7 @@ receiver. Each is an assumption listed at the end.
   operator decides whether any data leaves their environment at all. The API key
   comes from the environment like every other secret.
 
-### B6: Operator to admin console
+### 🛂 B6: Operator to admin console
 
 - **Exposing a full-mutation admin surface over HTTP.** The console can view and
   mutate tenants, tokens and attributes, so it's a bigger surface than the SCIM
@@ -148,9 +173,30 @@ receiver. Each is an assumption listed at the end.
   token and stored only as `sha256(secret)`. It's compared with
   `crypto/subtle.ConstantTimeCompare` and accepted as an HTTP Basic password or a
   Bearer header. Issue, list and revoke it with `scimage-admin console-token`.
-- **Cross-site request forgery.** Every mutating route carries a stateless signed
-  CSRF token, so a request the operator didn't initiate can't drive a change
-  through their authenticated session.
+- **Cross-site request forgery.** Browsers re-send Basic credentials on any
+  request to the console, so a browser POST must come from a console page
+  (checked with `Sec-Fetch-Site`, or `Origin` against the request's host), and
+  clients that send neither header are checked by the token alone. Every POST
+  must carry a stateless signed form token tied to the signed-in console key. A
+  request the operator didn't initiate can't drive a change through their
+  session. A reverse proxy in front of the console must forward the original
+  `Host` header.
+- **DNS rebinding.** A hostile page can re-point its own domain at the loopback
+  console, and the browser then treats the console as same-origin. The page
+  still sends its own domain as `Host`, so the console refuses any `Host` outside
+  its allowlist with `421`, before auth. The allowlist is loopback names, the
+  host of `CONSOLE_ADDR` and `CONSOLE_ALLOWED_HOSTS`
+  ([Configuration](CONFIGURATION.md#-allowed-hosts-and-request-limits)).
+- **Clickjacking, caching and content sniffing.** Every console response,
+  including `401`s and error pages, carries `X-Frame-Options: DENY` and a
+  `Content-Security-Policy` with `frame-ancestors 'none'`, so another site can't
+  frame a console page and steer an operator's clicks. `Cache-Control: no-store`
+  keeps tenant data and one-time token secrets out of browser and proxy caches
+  (static assets set their own). `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: same-origin` complete the set.
+- **Oversized requests.** Console form posts are capped at 64 KiB, and both
+  listeners cap request headers at 64 KiB, so a single connection can't hold
+  1 MiB of header memory.
 - **Repudiation of console actions.** Console mutations reuse the exact audited
   `store.*` functions the CLI calls, so each one writes its `admin_audit_log`
   entry in the same transaction as the change, no different from a CLI action.
@@ -161,7 +207,7 @@ receiver. Each is an assumption listed at the end.
   data, so it's not a data-exposure boundary. It sits on the SCIM listener, not
   the console.
 
-## ⚠️ Assumptions and residual risks
+## 🚨 Assumptions and residual risks
 
 These are the edges the design leaves to the deployment. Each is a deliberate
 boundary, noted here so an operator can close it.
@@ -182,10 +228,11 @@ boundary, noted here so an operator can close it.
   pool. That narrows the blast radius; it doesn't throttle the flood itself.
   `/readyz` is likewise unauthenticated and touches the pool on each hit. That
   is standard for a readiness probe, but a load source to be aware of.
-- **Concurrent updates to one user.** `PATCH` reads, folds operations, and writes
-  back in separate statements, so two concurrent changes to the same user could
-  lose one. Provisioning traffic for a single user is serial in practice; making
-  it airtight would require applying operations inside the store transaction.
+- **No optimistic concurrency.** `ETag` and `If-Match` are unsupported, so a
+  client that reads a resource and later sends a `PUT` can overwrite changes made
+  in between. Concurrent `PATCH` requests to one user or group run one after the
+  other, because the store locks the row and applies the operations in its own
+  transaction.
 - **Token and secret custody.** A token is shown once and never recoverable; its
   security after issuance is the holder's. Rotation with overlap exists so a
   suspected-leaked token can be revoked without downtime.

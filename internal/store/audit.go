@@ -6,13 +6,14 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// The mutating calls. Reads are not audited — they would bury the changes.
+// The mutating calls. Reads are not audited; they would bury the changes.
 // ActionDelete is distinct from ActionDeactivate: a group has no `active`
 // attribute to deactivate into, so removing one is a real deletion.
 const (
@@ -39,7 +40,7 @@ const (
 
 // AuditRecord is the part of an entry the store can't know: who is calling.
 // ActorToken identifies the caller's issued token (its key id, never the
-// secret) and TenantID is that token's resolved tenant — both come from the
+// secret) and TenantID is that token's resolved tenant. Both come from the
 // auth middleware, not from the mutation's own arguments, so the audit trail
 // always names the caller that authenticated even if it ever disagreed with
 // a query's own tenantID parameter.
@@ -68,8 +69,8 @@ type AuditEntry struct {
 	After        json.RawMessage
 }
 
-// querier is satisfied by both *pgxpool.Pool and pgx.Tx, so an entry — or a
-// group's membership — can be read or written inside a mutation's
+// querier is satisfied by both *pgxpool.Pool and pgx.Tx, so an entry (or a
+// group's membership) can be read or written inside a mutation's
 // transaction or on its own.
 type querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
@@ -102,14 +103,60 @@ func insertAudit(ctx context.Context, q querier, rec AuditRecord, resourceType, 
 	return nil
 }
 
-// auditRefusal records a mutation that didn't happen. It runs outside any
-// transaction because there is nothing to be atomic with — no row changed.
-// A failure here can't roll anything back, so it is logged and swallowed.
-func (s *Store) auditRefusal(ctx context.Context, rec AuditRecord, resourceType, action, targetID, detail string) {
+// refusalAuditTimeout bounds a refusal insert, which no longer ends when the
+// request does: a stuck database must not hold the goroutine forever.
+const refusalAuditTimeout = 5 * time.Second
+
+// RecordRefusal records a mutation that didn't happen. It runs outside any
+// transaction because there is nothing to be atomic with: no row changed.
+// The insert ignores ctx's cancellation, so a client hanging up on its refusal
+// can't drop the row. A failure here can't roll anything back, so it is logged
+// and swallowed.
+func (s *Store) RecordRefusal(ctx context.Context, rec AuditRecord, resourceType, action, targetID, detail string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), refusalAuditTimeout)
+	defer cancel()
+
+	// target_id is a uuid column and a refused request's id is client input:
+	// keep the row without its target rather than lose it to a cast error.
+	if !isUUID(targetID) {
+		targetID = ""
+	}
+
 	if err := insertAudit(ctx, s.pool, rec, resourceType, action, targetID, ResultDenied, detail, nil, nil); err != nil {
 		slog.Error("could not record a refused mutation",
 			"resource_type", resourceType, "action", action, "target_id", targetID, "error", err)
 	}
+}
+
+// refuseTx ends tx before recording a refusal, so the insert never waits for a
+// second pool connection while tx holds one and maybe a row lock. The caller's
+// deferred Rollback is then a no-op.
+func (s *Store) refuseTx(ctx context.Context, tx pgx.Tx, rec AuditRecord, resourceType, action, targetID, detail string) {
+	// A failed Rollback has pgx close the connection, which ends tx just as
+	// well, so its error changes nothing here.
+	_ = tx.Rollback(ctx)
+	s.RecordRefusal(ctx, rec, resourceType, action, targetID, detail)
+}
+
+// isUUID accepts the canonical 8-4-4-4-12 hex form, a subset of what Postgres
+// parses, so anything it passes casts cleanly.
+func isUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i, c := range s {
+		switch i {
+		case 8, 13, 18, 23:
+			if c != '-' {
+				return false
+			}
+		default:
+			if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ListAuditEntries returns one tenant's most recent entries, newest first.
@@ -149,14 +196,9 @@ func (s *Store) ListAuditEntries(ctx context.Context, tenantID string, limit int
 // "off-hours" better than a bare row count. The result still clamps to
 // MaxPageSize, so a wide window on a busy deployment can't pull the whole table.
 func (s *Store) ListAuditEntriesSince(ctx context.Context, tenantID string, since time.Time) ([]AuditEntry, error) {
+	where, args := auditSinceWhere(tenantID, since)
 	q := `SELECT id, at, tenant_id, resource_type, actor_token, actor_ip, action, result, detail, target_id, before, after
-	      FROM audit_log WHERE at >= $1`
-	args := []any{since}
-	if tenantID != "" {
-		q += ` AND tenant_id = $2`
-		args = append(args, tenantID)
-	}
-	q += ` ORDER BY at DESC, id DESC LIMIT ` + strconv.Itoa(MaxPageSize)
+	      FROM audit_log` + where + ` ORDER BY at DESC, id DESC LIMIT ` + strconv.Itoa(MaxPageSize)
 
 	rows, err := s.pool.Query(ctx, q, args...)
 	if err != nil {
@@ -177,6 +219,28 @@ func (s *Store) ListAuditEntriesSince(ctx context.Context, tenantID string, sinc
 	}
 
 	return entries, nil
+}
+
+// CountAuditEntriesSince counts the rows ListAuditEntriesSince reads, without
+// its cap, so ARIA can tell a full batch that is the whole window from one cut
+// short. The predicate is shared with the list on purpose: with no upper bound
+// on either, a row written between the two reads only raises the count.
+func (s *Store) CountAuditEntriesSince(ctx context.Context, tenantID string, since time.Time) (int, error) {
+	where, args := auditSinceWhere(tenantID, since)
+	var n int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM audit_log`+where, args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count audit entries since: %w", err)
+	}
+	return n, nil
+}
+
+// auditSinceWhere is the window ListAuditEntriesSince and CountAuditEntriesSince
+// share; an empty tenantID spans every tenant.
+func auditSinceWhere(tenantID string, since time.Time) (string, []any) {
+	if tenantID == "" {
+		return ` WHERE at >= $1`, []any{since}
+	}
+	return ` WHERE at >= $1 AND tenant_id = $2`, []any{since, tenantID}
 }
 
 // AuditWindowStats counts audit entries and distinct callers in [start, end),

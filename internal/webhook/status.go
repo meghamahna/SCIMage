@@ -9,7 +9,7 @@ import (
 // Status is a read-only, secret-free snapshot of the webhook configuration for
 // display in the admin console. It never carries the signing secret, and the
 // endpoint is reduced to scheme://host/path so a capability token in the URL's
-// query string can't leak into a page — the same redaction the dispatcher
+// query string can't leak into a page, the same redaction the dispatcher
 // applies to its startup log.
 type Status struct {
 	Enabled       bool   // a valid endpoint is configured, so the dispatcher runs
@@ -43,7 +43,7 @@ func StatusFromEnv() Status {
 	}
 }
 
-// redactEndpoint keeps only scheme, host, and path — never the query, which can
+// redactEndpoint keeps only scheme, host, and path, and drops the query, which can
 // carry a token. Matches the dispatcher's startup-log redaction.
 func redactEndpoint(raw string) string {
 	u, err := url.Parse(raw)

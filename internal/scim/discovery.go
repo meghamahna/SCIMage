@@ -7,7 +7,7 @@ import (
 )
 
 // The discovery endpoints (RFC 7644 §4). A SCIM client fetches these before it
-// provisions anything, to learn what the server supports — so these documents
+// provisions anything, to learn what the server supports, so these documents
 // describe this server's actual behaviour, and change when the behaviour does.
 const (
 	serviceProviderConfigSchema = "urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"
@@ -107,7 +107,7 @@ func (h *Handler) serviceProviderConfig(w http.ResponseWriter, r *http.Request) 
 		Schemas: []string{serviceProviderConfigSchema},
 		Patch:   supported{Supported: true},
 		Bulk:    bulkConfig{Supported: false},
-		// Equality on userName and externalId — the reconciliation lookups. The
+		// Equality on userName and externalId: the reconciliation lookups. The
 		// wider grammar is refused rather than approximated.
 		Filter: filterConfig{Supported: true, MaxResults: store.MaxPageSize},
 		// Passwords are never accepted or stored, so there is nothing to change.
@@ -163,7 +163,7 @@ func (h *Handler) schemas(w http.ResponseWriter, r *http.Request) {
 	user := userResourceSchema(base)
 
 	// Registered extended attributes are advertised alongside the
-	// core ones, so an IdP admin can discover and map to them — the same
+	// core ones, so an IdP admin can discover and map to them, the same
 	// "declaration matches behaviour" principle the rest of this document keeps.
 	if h.extended && h.attrs != nil {
 		attrs, err := h.attrs.ListAttributes(r.Context(), r.PathValue("tenantID"))
@@ -265,7 +265,7 @@ func userResourceSchema(base string) resourceSchema {
 }
 
 // groupResourceSchema describes only the attributes this server stores and
-// returns. members declares just value and $ref — not display — because
+// returns. members declares just value and $ref (not display) because
 // display is never populated (see the Member comment in models.go), and the
 // declaration should match the behaviour rather than promise more.
 func groupResourceSchema(base string) resourceSchema {

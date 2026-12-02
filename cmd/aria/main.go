@@ -3,7 +3,7 @@
 // an LLM to narrate them into a plain-English briefing.
 //
 // It is advisory only. Nothing it produces is written back to the store or
-// consulted by the auth path — the summary is printed for a human, who decides
+// consulted by the auth path: the summary is printed for a human, who decides
 // what, if anything, to do about it.
 package main
 
@@ -31,7 +31,7 @@ func main() {
 func run(args []string) error {
 	fs := flag.NewFlagSet("aria", flag.ContinueOnError)
 	tenantID := fs.String("tenant", "", "scope the review to one tenant (all tenants if omitted)")
-	since := fs.String("since", "24h", `how far back to review, e.g. "24h", "7d", or a Go duration`)
+	since := fs.String("since", "24h", fmt.Sprintf(`how far back to review, e.g. "24h", "7d", or a Go duration; at most "%dd"`, maxSinceDays))
 	tz := fs.String("timezone", "", "IANA timezone for the business-hours check (defaults to $ARIA_TIMEZONE, then the host's local zone)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -79,11 +79,10 @@ func run(args []string) error {
 	report := aria.Detect(entries, *tenantID, now.Add(-window), now, loc)
 	report.TenantName = tenantName
 
-	// The reader clamps to store.MaxPageSize newest-first, so a full batch means
-	// the window may hold more than was read. Say so rather than quietly review a
-	// partial window: an audit tool that silently drops rows is worse than one
-	// that admits its bound.
-	report.Truncated = len(entries) >= store.MaxPageSize
+	// A failed count still leaves the report flagged as partial, so warn and go on.
+	if err := report.MarkPartial(ctx, s); err != nil {
+		fmt.Fprintln(os.Stderr, "aria: warning:", err)
+	}
 
 	// A quiet window has nothing for the model to add, so print the
 	// deterministic summary and don't spend an LLM call (or even require the
@@ -115,7 +114,8 @@ func run(args []string) error {
 
 // parseSince accepts a bare day count ("7d") alongside anything
 // time.ParseDuration understands, since "how many days back" is a unit an
-// operator thinks in — the same convenience scimage-admin's -expires offers.
+// operator thinks in: the same convenience scimage-admin's -expires offers.
+// The window is capped at aria.MaxWindow, the widest the console offers.
 func parseSince(s string) (time.Duration, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -127,6 +127,10 @@ func parseSince(s string) (time.Duration, error) {
 		if err != nil || n <= 0 {
 			return 0, fmt.Errorf("invalid -since %q", s)
 		}
+		// Checked before multiplying, so a huge count can't overflow into range.
+		if n > maxSinceDays {
+			return 0, sinceTooWide(s)
+		}
 		return time.Duration(n) * 24 * time.Hour, nil
 	}
 
@@ -134,7 +138,16 @@ func parseSince(s string) (time.Duration, error) {
 	if err != nil || d <= 0 {
 		return 0, fmt.Errorf("invalid -since %q", s)
 	}
+	if d > aria.MaxWindow {
+		return 0, sinceTooWide(s)
+	}
 	return d, nil
+}
+
+const maxSinceDays = int(aria.MaxWindow / (24 * time.Hour))
+
+func sinceTooWide(s string) error {
+	return fmt.Errorf("-since %q is longer than the %dd maximum", s, maxSinceDays)
 }
 
 // resolveLocation picks the timezone for the off-hours check: the flag, then

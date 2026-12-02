@@ -79,7 +79,7 @@ func nonEmpty(s string) *string {
 }
 
 // toStoreGroup flattens a SCIM Group resource onto a row. Duplicate member
-// ids are the store's job to reject or dedupe, not the mapper's — it just
+// ids are the store's job to reject or dedupe, not the mapper's; it just
 // carries the values through trimmed.
 func toStoreGroup(g Group) store.Group {
 	sg := store.Group{

@@ -20,7 +20,7 @@ func newTestStore(t *testing.T) *Store {
 
 	dsn, err := DSNFromEnv()
 	if err != nil {
-		t.Skipf("no database configured — run `make test` (%v)", err)
+		t.Skipf("no database configured; run `make test` (%v)", err)
 	}
 
 	s, err := New(context.Background(), dsn)
@@ -92,7 +92,7 @@ func createUser(t *testing.T, s *Store, tenantID string, u *User) *User {
 	return created
 }
 
-// One statement, so every row shares a created_at — the case the (created_at,
+// One statement, so every row shares a created_at: the case the (created_at,
 // id) tiebreak exists for. Ids go in out of sort order, so a query missing the
 // tiebreak comes back differently.
 func createUsersSharingTimestamp(t *testing.T, s *Store, tenantID string, ids []string) {
@@ -148,7 +148,7 @@ func TestCreateUser(t *testing.T) {
 		})
 
 		if created.ID == "" {
-			t.Error("ID is empty — the database should have assigned one")
+			t.Error("ID is empty; the database should have assigned one")
 		}
 		if created.UserName != name {
 			t.Errorf("UserName = %q, want %q", created.UserName, name)
@@ -210,7 +210,7 @@ func TestCreateUserDuplicateUserName(t *testing.T) {
 	}
 }
 
-// The same userName is not a conflict across two different tenants — that's
+// The same userName is not a conflict across two different tenants; that's
 // the entire point of scoping uniqueness by tenant_id rather than server-wide.
 func TestCreateUserSameNameDifferentTenants(t *testing.T) {
 	s := newTestStore(t)
@@ -222,6 +222,70 @@ func TestCreateUserSameNameDifferentTenants(t *testing.T) {
 
 	if _, err := s.CreateUser(context.Background(), tenantB, &User{UserName: name, Active: true}, testAudit(tenantB)); err != nil {
 		t.Fatalf("CreateUser(%q) in a different tenant: %v, want success", name, err)
+	}
+}
+
+// externalId is unique per tenant. A clash must come back as the sentinel the
+// handler turns into a 409, with an audited refusal, not as a raw 23505.
+func TestUserDuplicateExternalID(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	tenantID := newTestTenant(t, s)
+
+	ext := ptr("ext-taken")
+	createUser(t, s, tenantID, &User{UserName: uniqueUserName(), ExternalID: ext, Active: true})
+
+	t.Run("create is refused and audited", func(t *testing.T) {
+		_, err := s.CreateUser(ctx, tenantID, &User{UserName: uniqueUserName(), ExternalID: ext, Active: true}, testAudit(tenantID))
+		if !errors.Is(err, ErrDuplicateExternalID) {
+			t.Fatalf("error = %v, want ErrDuplicateExternalID", err)
+		}
+		assertRefusal(t, s, tenantID, ResourceUser, ActionCreate, "externalId")
+	})
+
+	t.Run("replace is refused and audited", func(t *testing.T) {
+		mover := createUser(t, s, tenantID, &User{UserName: uniqueUserName(), Active: true})
+
+		_, err := s.UpdateUser(ctx, tenantID, mover.ID, &User{UserName: mover.UserName, ExternalID: ext, Active: true}, testAudit(tenantID))
+		if !errors.Is(err, ErrDuplicateExternalID) {
+			t.Fatalf("error = %v, want ErrDuplicateExternalID", err)
+		}
+		assertRefusal(t, s, tenantID, ResourceUser, ActionReplace, "externalId")
+	})
+
+	t.Run("patch is refused and audited", func(t *testing.T) {
+		mover := createUser(t, s, tenantID, &User{UserName: uniqueUserName(), Active: true})
+
+		_, err := s.PatchUser(ctx, tenantID, mover.ID, func(u *User) (*User, error) {
+			u.ExternalID = ext
+			return u, nil
+		}, testAudit(tenantID))
+		if !errors.Is(err, ErrDuplicateExternalID) {
+			t.Fatalf("error = %v, want ErrDuplicateExternalID", err)
+		}
+		assertRefusal(t, s, tenantID, ResourceUser, ActionReplace, "externalId")
+	})
+
+	t.Run("another tenant may use the same externalId", func(t *testing.T) {
+		other := newTestTenant(t, s)
+		if _, err := s.CreateUser(ctx, other, &User{UserName: uniqueUserName(), ExternalID: ext, Active: true}, testAudit(other)); err != nil {
+			t.Fatalf("CreateUser in a different tenant: %v, want success", err)
+		}
+	})
+}
+
+// assertRefusal checks the newest audit entry is a denied action whose detail
+// names attr, so a reviewer can tell which rule refused the write.
+func assertRefusal(t *testing.T, s *Store, tenantID, resourceType, action, attr string) {
+	t.Helper()
+
+	got := entriesFor(t, s, tenantID)[0]
+	if got.ResourceType != resourceType || got.Action != action || got.Result != ResultDenied {
+		t.Errorf("resourceType/action/result = %q/%q/%q, want %q/%q/%q",
+			got.ResourceType, got.Action, got.Result, resourceType, action, ResultDenied)
+	}
+	if !strings.Contains(got.Detail, attr) {
+		t.Errorf("detail = %q, want it to name %s", got.Detail, attr)
 	}
 }
 
@@ -485,7 +549,7 @@ func TestUpdateUser(t *testing.T) {
 		if !updated.CreatedAt.Equal(created.CreatedAt) {
 			t.Errorf("CreatedAt changed: %v -> %v", created.CreatedAt, updated.CreatedAt)
 		}
-		// Must advance, not merely "not go backwards" — the latter holds even if
+		// Must advance, not merely "not go backwards"; the latter holds even if
 		// the UPDATE never touches updated_at.
 		if !updated.UpdatedAt.After(created.UpdatedAt) {
 			t.Errorf("UpdatedAt not advanced: %v -> %v", created.UpdatedAt, updated.UpdatedAt)

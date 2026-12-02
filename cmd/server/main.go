@@ -33,6 +33,24 @@ const (
 	idleTimeout       = 120 * time.Second
 )
 
+// maxHeaderBytes bounds request headers on both listeners. 64 KiB fits an IdP's
+// bearer token and a localhost cookie jar many times over, and is far below
+// net/http's 1 MiB default, which would let each connection hold a megabyte.
+const maxHeaderBytes = 64 << 10
+
+// scimServer builds the SCIM listener around h, the root mux.
+func scimServer(addr string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
+	}
+}
+
 // consoleServer builds the admin-console listener, or nil when CONSOLE_ADDR is
 // unset. The console is opt-in: a full-mutation admin surface stays off unless
 // an operator turns it on, and 127.0.0.1:8090 is the recommended value so it
@@ -52,6 +70,7 @@ func consoleServer(s *store.Store) (*http.Server, error) {
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
 	}, nil
 }
 
@@ -124,23 +143,16 @@ func run() error {
 	root.Handle("GET /healthz", scim.LivenessHandler())
 	root.Handle("GET /readyz", scim.ReadinessHandler(s))
 
-	// Interactive API docs: unauthenticated on purpose — the spec describes a
-	// public protocol and carries no tenant data, so an integrator reads it
-	// before they have a token. Mounted on the root mux, outside the SCIM
-	// handler's auth, like the health probes.
+	// Interactive API docs: unauthenticated on purpose, because the spec
+	// describes a public protocol and carries no tenant data, so an integrator
+	// reads it before they have a token. Mounted on the root mux, outside the
+	// SCIM handler's auth, like the health probes.
 	root.Handle("/docs/", http.StripPrefix("/docs", apidocs.Handler()))
 	root.Handle("/docs", http.RedirectHandler("/docs/", http.StatusMovedPermanently))
 
 	root.Handle("/", scim.NewHandler(s, s, s, s).Routes())
 
-	srv := &http.Server{
-		Addr:              addr,
-		Handler:           root,
-		ReadHeaderTimeout: readHeaderTimeout,
-		ReadTimeout:       readTimeout,
-		WriteTimeout:      writeTimeout,
-		IdleTimeout:       idleTimeout,
-	}
+	srv := scimServer(addr, root)
 
 	// The console is a second listener, separate from the internet-facing SCIM
 	// port so the privileged admin surface never shares a socket with tenant
@@ -169,7 +181,7 @@ func run() error {
 	var serveErr error
 	select {
 	case serveErr = <-errs:
-		// A listener never came up — a taken port, say. There is nothing to
+		// A listener never came up (a taken port, say). There is nothing to
 		// drain, but the dispatcher is already running and still has to be
 		// stopped below.
 	case <-ctx.Done():
@@ -191,7 +203,7 @@ func run() error {
 	// closed file or query a closed pool on the way out.
 	//
 	// Anything still queued, or abandoned mid-flight here, keeps its row and
-	// goes out when the server comes back — its lease simply expires. That is
+	// goes out when the server comes back; its lease simply expires. That is
 	// what the outbox is for, so shutdown doesn't have to wait on a receiver.
 	stopDispatch()
 	wg.Wait()

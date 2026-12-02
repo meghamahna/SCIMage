@@ -26,6 +26,11 @@ import (
 // unmanageable table when that cap is large.
 const auditListLimit = 200
 
+// maxFormBytes caps a console POST body. The largest form is a CSRF token plus
+// a few short fields, well under 1 KiB; 64 KiB leaves ample room while keeping
+// a hostile body from costing more than a trivial read.
+const maxFormBytes = 64 << 10
+
 // ---- Home ----
 
 type homeData struct {
@@ -345,7 +350,7 @@ func (srv *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 
 func (srv *Server) handleAdminAudit(w http.ResponseWriter, r *http.Request) {
 	// Empty tenant lists across every tenant and the system-scope
-	// (NULL-tenant) console actions too — the operator's whole-deployment view.
+	// (NULL-tenant) console actions too: the operator's whole-deployment view.
 	entries, err := srv.store.ListAdminAuditEntries(r.Context(), "", auditListLimit)
 	if err != nil {
 		srv.serverError(w, r, err)
@@ -379,7 +384,7 @@ type webhookData struct {
 
 // handleWebhooks shows change-event delivery: the configured endpoint
 // (secret-free), queue health, and any parked deliveries. The endpoint itself
-// is configured through SCIM_WEBHOOK_* at startup, not here — the only mutation
+// is configured through SCIM_WEBHOOK_* at startup, not here; the only mutation
 // on this page is replaying a parked delivery (handleReplayDeadLetter).
 func (srv *Server) handleWebhooks(w http.ResponseWriter, r *http.Request) {
 	srv.showWebhooks(w, r, http.StatusOK, "")
@@ -419,7 +424,7 @@ func (srv *Server) showWebhooks(w http.ResponseWriter, r *http.Request, status i
 // transaction, attributed to this console credential.
 //
 // It answers JSON when the caller asks for it (the Webhooks page's Replay
-// button, which then polls delivery-status), and otherwise redirects — so the
+// button, which then polls delivery-status), and otherwise redirects, so the
 // same route works with JavaScript off.
 func (srv *Server) handleReplayDeadLetter(w http.ResponseWriter, r *http.Request) {
 	if !srv.checkCSRF(w, r) {
@@ -469,7 +474,7 @@ func (srv *Server) handleReplayDeadLetter(w http.ResponseWriter, r *http.Request
 				writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "no longer parked"})
 				return
 			}
-			srv.showWebhooks(w, r, http.StatusNotFound, "That delivery is no longer parked — it may already have been replayed.")
+			srv.showWebhooks(w, r, http.StatusNotFound, "That delivery is no longer parked. It may already have been replayed.")
 			return
 		}
 		if wantsJSON {
@@ -511,15 +516,20 @@ func (srv *Server) handleDeliveryStatus(w http.ResponseWriter, r *http.Request) 
 // ---- ARIA ----
 
 type ariaWindow struct {
-	Value string
-	Label string
+	Value  string
+	Label  string
+	Window time.Duration
 }
 
+// ariaWindows are the only windows the page reviews; any other since falls back
+// to 24h. A full batch is counted uncapped, so an arbitrary window (say 36500d)
+// would let any page load scan the whole audit log. The widest is aria.MaxWindow,
+// the bound the CLI enforces too.
 var ariaWindows = []ariaWindow{
-	{"1h", "Last hour"},
-	{"24h", "Last 24 hours"},
-	{"7d", "Last 7 days"},
-	{"30d", "Last 30 days"},
+	{"1h", "Last hour", time.Hour},
+	{"24h", "Last 24 hours", 24 * time.Hour},
+	{"7d", "Last 7 days", 7 * 24 * time.Hour},
+	{"30d", "Last 30 days", aria.MaxWindow},
 }
 
 type ariaFlagView struct {
@@ -536,6 +546,7 @@ type ariaData struct {
 	Total          int
 	Callers        int
 	Truncated      bool
+	InWindow       int // window size, uncapped; set by MarkPartial on a full batch, 0 = not counted
 	Flags          []ariaFlagView
 	Narrative      template.HTML // cached LLM briefing, empty until generated
 	NarrativeAt    time.Time
@@ -546,7 +557,7 @@ type ariaData struct {
 
 // deltaView is a window-over-window change badge: a color class and a short
 // label like "+12% ↑". It is only ever built from real counts of two adjacent
-// windows — never a fabricated trend.
+// windows, never a fabricated trend.
 type deltaView struct {
 	Class string
 	Label string
@@ -588,10 +599,12 @@ func (srv *Server) ariaInputs(r *http.Request) (ariaInputs, error) {
 		return ariaInputs{}, err
 	}
 
-	since := r.FormValue("since")
-	window := parseWindow(since)
-	if window == 0 {
-		since, window = "24h", 24*time.Hour
+	since, window := "24h", 24*time.Hour
+	for _, w := range ariaWindows {
+		if w.Value == r.FormValue("since") {
+			since, window = w.Value, w.Window
+			break
+		}
 	}
 	tenantID := r.FormValue("tenant")
 
@@ -602,6 +615,10 @@ func (srv *Server) ariaInputs(r *http.Request) (ariaInputs, error) {
 	}
 
 	report := aria.Detect(entries, tenantID, now.Add(-window), now, srv.loc)
+
+	if err := report.MarkPartial(r.Context(), srv.store); err != nil {
+		slog.Error("aria: count window", "error", err)
+	}
 	return ariaInputs{tenants: tenants, tenantID: tenantID, since: since, report: report}, nil
 }
 
@@ -627,6 +644,7 @@ func (srv *Server) assembleARIAData(in ariaInputs, narrativeErr string) ariaData
 		Total:          in.report.Total,
 		Callers:        in.report.Callers,
 		Truncated:      in.report.Truncated,
+		InWindow:       in.report.InWindow,
 		NarrativeError: narrativeErr,
 	}
 	for _, f := range in.report.Flags {
@@ -645,42 +663,39 @@ func (srv *Server) renderARIA(w http.ResponseWriter, r *http.Request, status int
 	srv.render(w, r, status, "aria", pageView{Title: "ARIA", Active: "aria", Data: data})
 }
 
-// attachARIADeltas sets the entries/callers change badges by counting this
-// window against the one immediately before it. The counts are real SQL counts;
-// deltas are cosmetic, so any error just leaves the badges off rather than
-// failing the page. Skipped when the window was truncated, since the displayed
-// count is capped and a comparison would mislead.
+// attachARIADeltas sets the entries/callers change badges by comparing this
+// window against the one immediately before it. An untruncated report read the
+// whole window, so its figures are this window's counts and only the previous
+// window is counted in SQL; counting this one again would repeat the count
+// MarkPartial already ran on a full batch. Deltas are cosmetic, so an error just
+// leaves the badges off rather than failing the page. Skipped when the window
+// was truncated, since the displayed count is capped and a comparison would
+// mislead.
 func (srv *Server) attachARIADeltas(ctx context.Context, in ariaInputs, data *ariaData) {
 	if in.report.Truncated {
 		return
 	}
-	curStart, curEnd := in.report.Since, in.report.Now
-	window := curEnd.Sub(curStart)
+	curStart := in.report.Since
+	window := in.report.Now.Sub(curStart)
 	if window <= 0 {
 		return
 	}
-	prevStart := curStart.Add(-window)
 
-	curTotal, curCallers, err := srv.store.AuditWindowStats(ctx, in.tenantID, curStart, curEnd)
-	if err != nil {
-		slog.Error("aria delta: current window", "error", err)
-		return
-	}
-	prevTotal, prevCallers, err := srv.store.AuditWindowStats(ctx, in.tenantID, prevStart, curStart)
+	prevTotal, prevCallers, err := srv.store.AuditWindowStats(ctx, in.tenantID, curStart.Add(-window), curStart)
 	if err != nil {
 		slog.Error("aria delta: previous window", "error", err)
 		return
 	}
-	data.TotalDelta = computeDelta(curTotal, prevTotal)
-	data.CallersDelta = computeDelta(curCallers, prevCallers)
+	data.TotalDelta = computeDelta(in.report.Total, prevTotal)
+	data.CallersDelta = computeDelta(in.report.Callers, prevCallers)
 }
 
 // renderARIABrief renders just the AI-briefing block, for the fetch that the
-// Generate/Refresh button makes — so the briefing updates in place and the URL
+// Generate/Refresh button makes, so the briefing updates in place and the URL
 // stays on /console/aria instead of navigating to /aria/narrate. It's buffered
 // so a template error is a clean 500, not a half-written fragment.
 func (srv *Server) renderARIABrief(w http.ResponseWriter, r *http.Request, in ariaInputs, narrativeErr string) {
-	view := pageView{CSRF: srv.csrf.token(time.Now()), Data: srv.assembleARIAData(in, narrativeErr)}
+	view := pageView{CSRF: srv.csrf.token(identityFrom(r.Context()).KeyID, time.Now()), Data: srv.assembleARIAData(in, narrativeErr)}
 	var buf bytes.Buffer
 	if err := srv.tmpl.ExecuteTemplate(&buf, "aria-brief", view); err != nil {
 		srv.serverError(w, r, fmt.Errorf("render aria-brief: %w", err))
@@ -849,12 +864,30 @@ func byActor(actor string) string {
 // ---- helpers ----
 
 func (srv *Server) checkCSRF(w http.ResponseWriter, r *http.Request) bool {
+	keyID := identityFrom(r.Context()).KeyID
+	// The origin check needs only headers, so a cross-site POST is refused
+	// before its body is parsed.
+	if !sameOrigin(r) {
+		slog.Warn("console csrf refused", "check", "origin", "key_id", keyID, "path", r.URL.Path,
+			"sec_fetch_site", clipHeader(strings.Join(r.Header.Values("Sec-Fetch-Site"), ", ")),
+			"origin", clipHeader(strings.Join(r.Header.Values("Origin"), ", ")),
+			"host", clipHeader(r.Host))
+		http.Error(w, "this request did not come from a console page", http.StatusForbidden)
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
 	if err := r.ParseForm(); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			http.Error(w, "request body is too large", http.StatusRequestEntityTooLarge)
+			return false
+		}
 		http.Error(w, "could not parse form", http.StatusBadRequest)
 		return false
 	}
-	if !srv.csrf.valid(r.PostFormValue("csrf"), time.Now()) {
-		http.Error(w, "invalid or expired form token — reload the page and try again", http.StatusForbidden)
+	if !srv.csrf.valid(r.PostFormValue("csrf"), keyID, time.Now()) {
+		slog.Warn("console csrf refused", "check", "token", "key_id", keyID, "path", r.URL.Path)
+		http.Error(w, "invalid or expired form token: reload the page and try again", http.StatusForbidden)
 		return false
 	}
 	return true
@@ -881,27 +914,6 @@ func parseExpiry(s string) (*time.Time, error) {
 	}
 	t := time.Now().Add(d)
 	return &t, nil
-}
-
-// parseWindow accepts the same "Nd"/duration forms as parseExpiry but returns
-// a bare duration; 0 means unrecognised, which the caller defaults.
-func parseWindow(s string) time.Duration {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return 0
-	}
-	if days, ok := strings.CutSuffix(s, "d"); ok {
-		n, err := strconv.Atoi(days)
-		if err != nil || n <= 0 {
-			return 0
-		}
-		return time.Duration(n) * 24 * time.Hour
-	}
-	d, err := time.ParseDuration(s)
-	if err != nil || d <= 0 {
-		return 0
-	}
-	return d
 }
 
 // envTimezone loads ARIA_TIMEZONE if set and valid, else nil.
