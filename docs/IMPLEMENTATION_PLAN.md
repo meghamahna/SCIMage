@@ -527,3 +527,5 @@ while `/console` is not, because the two expose opposite things: `/docs`
 describes a public protocol (SCIM 2.0) and carries no tenant data or secrets,
 so an integrator should be able to read it before they have a token;
 `/console` reads and mutates real tenant state, so it always requires one.
+
+`v1.1.0` covers Phase 14.

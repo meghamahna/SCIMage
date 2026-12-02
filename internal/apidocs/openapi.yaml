@@ -9,7 +9,7 @@ openapi: 3.0.3
 # is maintained by hand.
 info:
   title: "SCIMage: SCIM 2.0 Provisioning API"
-  version: "1.0.0"
+  version: "1.1.0"
   description: |
     A SCIM 2.0 provisioning server implementing the `/Users` and `/Groups`
     resources and the RFC 7644 discovery endpoints. Every resource lives under

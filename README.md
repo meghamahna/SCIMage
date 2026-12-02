@@ -272,7 +272,7 @@ Store and audit tests hit real SQL and constraints in Postgres. Handlers run thr
 
 ## 🎯 Roadmap
 
-`v1.0.0` is tagged, covering phases 1 through 13. Phase 14 (the admin console and the OpenAPI spec with Swagger UI) is complete on top of that and ships in the next release.
+`v1.1.0` is the latest release. It adds Phase 14 (the admin console and the OpenAPI spec with Swagger UI) on top of `v1.0.0`, which covered phases 1 through 13.
 
 [ROADMAP.md](ROADMAP.md) tracks what's deliberately left for later, [CHANGELOG.md](CHANGELOG.md) records what's landed, and the [implementation plan](docs/IMPLEMENTATION_PLAN.md) has the phase-by-phase detail with the decisions recorded as they were made.
 
