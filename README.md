@@ -1,6 +1,7 @@
 <div align="center">
 
-![SCIMage: SCIM Audit and Governance Engine](docs/assets/scimage_logo.png)
+<!-- markdownlint-disable-next-line MD033 -->
+<img src="docs/assets/scimage_logo.png" alt="SCIMage: SCIM Audit and Governance Engine" width="200">
 
 ### A SCIM 2.0 provisioning server with signed change delivery and an AI-advisory audit trail
 
