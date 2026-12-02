@@ -7,7 +7,7 @@ tags: [glossary, terms, definitions, scim, tenant, token, key id, externalId, so
 links: [related:architecture-overview, related:module-scim, related:module-store, related:module-webhook, related:module-aria, related:decision-user-soft-delete, related:decision-credentials-issued-by-cli, related:data-model-audit-log, related:data-model-webhook-outbox]
 sources: [docs/IMPLEMENTATION_PLAN.md:5-7, docs/ARCHITECTURE.md:31, docs/ARCHITECTURE.md:94-100, docs/ARCHITECTURE.md:110-129, docs/ARCHITECTURE.md:152-158, docs/ARCHITECTURE.md:265-268, docs/ARCHITECTURE.md:293-295, docs/ARCHITECTURE.md:311-324, docs/ARCHITECTURE.md:517-527, docs/OKTA.md:1, docs/OKTA.md:65-67, docs/MS-ENTRA.md:3, internal/store/consoletoken.go:18]
 updated: 2026-12-01
-verified_commit: 721745d
+verified_commit: 0c9dfc9
 ---
 ## Terms
 - **SCIM 2.0**: the provisioning protocol (RFC 7644) this server implements for /Users and /Groups → docs/IMPLEMENTATION_PLAN.md:5-7

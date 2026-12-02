@@ -85,8 +85,8 @@ Nodes: 63
 
 ## Docs
 - **doc-architecture**: Section map of the architecture document: request path, storage, tenancy, stores, change delivery, admin console, ARIA, logging and shutdown, with the line where each starts → `nodes/doc-architecture.md` · `docs/ARCHITECTURE.md:1-554`
-- **doc-contributing**: Contributor guide sections: setup commands, house conventions, non-negotiable security principles and how to submit a change → `nodes/doc-contributing.md` · `CONTRIBUTING.md:1-94`
-- **doc-readme**: Section map of README.md, including the Docker deploy and local-testing blocks, the audit refusal note and the endpoint conflict rules → `nodes/doc-readme.md` · `README.md:5-276`
+- **doc-contributing**: Contributor guide sections: setup commands, house conventions, non-negotiable security principles, how to submit a change and the release process (releases are tags on main) → `nodes/doc-contributing.md` · `CONTRIBUTING.md:1-105`
+- **doc-readme**: Section map of README.md, including the Docker deploy and local-testing blocks, the audit refusal note, the endpoint conflict rules and the latest-release line → `nodes/doc-readme.md` · `README.md:5-276`
 
 ## Glossary
 - **glossary-core-terms**: One-line definitions of SCIM, tenant, tokens, key id, externalId, soft delete, audit and admin audit logs, outbox, dead-letter, IdP and ARIA, each with its pointer → `nodes/glossary-core-terms.md` · `docs/IMPLEMENTATION_PLAN.md:5-7`
@@ -169,6 +169,7 @@ Nodes: 63
 - bulk deactivation → module-aria
 - cap → gotcha-aria-partial-review-count
 - change delivery → doc-readme
+- changelog → doc-contributing
 - check constraint → workflow-migrations
 - ci → decision-real-postgres-tests, workflow-ci
 - claim → gotcha-webhook-lease-covers-batch
@@ -196,5 +197,4 @@ Nodes: 63
 - container → gotcha-container-log-dir, workflow-docker
 - context → component-scim-request-middleware
 - continuous integration → workflow-ci
-- contributing → doc-contributing
-- … 354 more keywords (search with `kg.py query`)
+- … 362 more keywords (search with `kg.py query`)

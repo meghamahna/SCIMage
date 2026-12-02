@@ -8,6 +8,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## 📑 Contents
 
 - [[Unreleased]](#-unreleased)
+- [[1.1.0] - 2026-12-01](#-110---2026-12-01)
   - [Added](#-added)
   - [Changed](#-changed)
   - [Fixed](#-fixed)
@@ -20,8 +21,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 🔖 [Unreleased]
 
+Nothing yet.
+
+## 🔖 [1.1.0] - 2026-12-01
+
 Phase 14 of the [implementation plan](docs/IMPLEMENTATION_PLAN.md): operator
-and integrator tooling, built on top of the `1.0.0` surface below.
+and integrator tooling, built on top of the `1.0.0` surface below. This release
+also carries the security hardening and fixes listed below.
 
 ### 📦 Added
 
@@ -182,5 +188,6 @@ decisions and trade-offs are recorded as they were made.
   same transaction as the change; refusals are recorded too.
 - `govulncheck` runs in CI for dependency scanning.
 
-[Unreleased]: https://github.com/meghamahna/SCIMage/compare/v1.0.0...main
+[Unreleased]: https://github.com/meghamahna/SCIMage/compare/v1.1.0...main
+[1.1.0]: https://github.com/meghamahna/SCIMage/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/meghamahna/SCIMage/releases/tag/v1.0.0

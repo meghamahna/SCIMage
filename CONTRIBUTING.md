@@ -12,6 +12,7 @@ looks like.
 - [Conventions](#-conventions)
 - [The security principles are non-negotiable](#-the-security-principles-are-non-negotiable)
 - [Submitting a change](#-submitting-a-change)
+- [Releases](#-releases)
 
 <!-- /toc -->
 
@@ -92,3 +93,13 @@ PR.
 
 Security-sensitive reports should follow [SECURITY.md](SECURITY.md) rather than a
 public PR or issue.
+
+## 🔖 Releases
+
+- Releases are tags on `main` (`vX.Y.Z`), following semantic versioning.
+- Before tagging, rename the `[Unreleased]` changelog section to the version and
+  date, add a new empty `[Unreleased]` section above it, and update the compare
+  links at the bottom. Update the docs that name the version in the same change.
+- Publish the GitHub release from the tag, with that changelog section as its notes.
+- Create a `release-X.Y` branch only when an older release line needs a fix that
+  `main` has moved past. The fix lands on `main` first and is cherry-picked.

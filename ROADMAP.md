@@ -1,9 +1,9 @@
 # 🧭 Roadmap
 
-`v1.0.0` is tagged, covering phases 1 through 13 of the
-[implementation plan](docs/IMPLEMENTATION_PLAN.md). Phase 14 (the admin
-console and the OpenAPI spec with Swagger UI) is complete on top of that and
-ships in the next release; see [CHANGELOG.md](CHANGELOG.md) for what's in each.
+`v1.1.0` is the latest release. It adds Phase 14 (the admin console and the
+OpenAPI spec with Swagger UI) on top of `v1.0.0`, which covered phases 1
+through 13 of the [implementation plan](docs/IMPLEMENTATION_PLAN.md). See
+[CHANGELOG.md](CHANGELOG.md) for what's in each.
 This document tracks what's deliberately left for later. Each item is a
 considered deferral, with a note on why it waited.
 

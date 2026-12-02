@@ -7,7 +7,7 @@ tags: [gotcha, docker, CONSOLE_ADDR, bind, loopback, 0.0.0.0, port publish, cons
 links: [related:module-console, related:decision-console-separate-listener, related:decision-console-host-allowlist, related:workflow-docker, documented_in:doc-readme]
 sources: [README.md:157, README.md:241, README.md:245, README.md:255, cmd/server/main.go:54-57, internal/console/host.go:21, internal/console/host.go:23-28]
 updated: 2026-12-01
-verified_commit: 88b3a42
+verified_commit: 0c9dfc9
 ---
 ## Facts
 - Docker deployments bind CONSOLE_ADDR to 0.0.0.0 inside the container, because port publishing forwards to the container's network interface, so a console bound to the container's 127.0.0.1 is unreachable → README.md:255

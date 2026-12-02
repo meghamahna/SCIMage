@@ -34,12 +34,13 @@ seriously.
 
 ## 🔖 Supported versions
 
-Version `1.0.0` is released. Fixes land on `main` and in the latest release,
-and those are the supported targets for a report.
+Version `1.1.0` is the latest release. Fixes land on `main` and in the latest
+release, and those are the supported targets for a report.
 
 | Version | Supported |
 | --- | --- |
-| `1.0.x` | Yes |
+| `1.1.x` | Yes |
+| `1.0.x` | No |
 | `main` | Yes |
 
 ## 🔐 Security model

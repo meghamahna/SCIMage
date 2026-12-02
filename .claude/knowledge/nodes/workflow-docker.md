@@ -7,7 +7,7 @@ tags: [docker, dockerfile, docker compose, compose, container, image, build imag
 links: [related:command-dev-commands, related:api-env-vars, related:workflow-migrations, related:gotcha-console-docker-bind-address, related:doc-readme, documented_in:doc-readme]
 sources: [Dockerfile:1-28, docker-compose.yml:1-20, Makefile:32-56, scripts/migrate.sh:56-87, scripts/with-env.sh:12-21, README.md:212-257]
 updated: 2026-12-01
-verified_commit: 88b3a42
+verified_commit: 0c9dfc9
 ---
 ## Facts
 - Build stage uses golang:1.26.11 and downloads modules first, so that layer is cached until go.mod or go.sum change → Dockerfile:2-8

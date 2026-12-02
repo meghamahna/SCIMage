@@ -998,7 +998,7 @@
    "id": "doc-contributing",
    "kind": "doc",
    "title": "CONTRIBUTING.md",
-   "summary": "Contributor guide sections: setup commands, house conventions, non-negotiable security principles and how to submit a change",
+   "summary": "Contributor guide sections: setup commands, house conventions, non-negotiable security principles, how to submit a change and the release process (releases are tags on main)",
    "tags": [
     "docs",
     "contributing",
@@ -1009,10 +1009,16 @@
     "pull request",
     "conventions",
     "submitting a change",
-    "security principles"
+    "security principles",
+    "releases",
+    "release process",
+    "tags",
+    "semver",
+    "changelog",
+    "release branch"
    ],
    "sources": [
-    "CONTRIBUTING.md:1-94"
+    "CONTRIBUTING.md:1-105"
    ],
    "file": ".claude/knowledge/nodes/doc-contributing.md"
   },
@@ -1020,7 +1026,7 @@
    "id": "doc-readme",
    "kind": "doc",
    "title": "README.md",
-   "summary": "Section map of README.md, including the Docker deploy and local-testing blocks, the audit refusal note and the endpoint conflict rules",
+   "summary": "Section map of README.md, including the Docker deploy and local-testing blocks, the audit refusal note, the endpoint conflict rules and the latest-release line",
    "tags": [
     "docs",
     "readme",
@@ -1034,7 +1040,9 @@
     "denied",
     "change delivery",
     "getting started",
-    "migrate"
+    "migrate",
+    "roadmap",
+    "release"
    ],
    "sources": [
     "README.md:5-276"
