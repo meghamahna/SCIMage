@@ -7,13 +7,13 @@ tags: [api docs, openapi, swagger, swagger ui, /docs, spec, yaml, embed, documen
 links: [documented_in:doc-readme, related:module-console, related:module-scim, related:api-scim-errors, related:component-scim-ratelimit, documented_in:doc-architecture]
 sources: [internal/apidocs/embed.go:1-11, internal/apidocs/embed.go:20-24, internal/apidocs/embed.go:26-33, internal/apidocs/embed.go:44-64, internal/apidocs/openapi.yaml:1-45, internal/apidocs/openapi.yaml:55-110, internal/apidocs/openapi.yaml:372-433, internal/apidocs/openapi_test.go:25-30, internal/apidocs/openapi_test.go:91-106, internal/apidocs/openapi_test.go:108-147, internal/apidocs/openapi_test.go:149-160, internal/scim/handler.go:65-83, cmd/server/main.go:150-151, internal/apidocs/swaggerui/VERSION:1, docs/ARCHITECTURE.md:77-82]
 updated: 2026-12-01
-verified_commit: 721745d
+verified_commit: 0c9dfc9
 ---
 ## Facts
 - Package serves a hand-written OpenAPI spec and a vendored Swagger UI → internal/apidocs/embed.go:1-11
 - Spec file is embedded with go:embed openapi.yaml → internal/apidocs/embed.go:20-21
 - Swagger UI assets (index.html, swagger-ui.css, swagger-ui-bundle.js) embedded with go:embed → internal/apidocs/embed.go:23-24
-- Spec is OpenAPI 3.0.3, info title "SCIMage: SCIM 2.0 Provisioning API", version 1.0.0 → internal/apidocs/openapi.yaml:1-12
+- Spec is OpenAPI 3.0.3, info title "SCIMage: SCIM 2.0 Provisioning API", version 1.1.0 (bumped with each release) → internal/apidocs/openapi.yaml:1-12
 - Spec servers URL is {scheme}://{host}/scim/v2/{tenantID} → internal/apidocs/openapi.yaml:31
 - Auth scheme is bearerAuth (HTTP bearer), applied globally → internal/apidocs/openapi.yaml:43-44, internal/apidocs/openapi.yaml:372-376
 - POST, PUT and PATCH on /Users, /Users/{id}, /Groups and /Groups/{id} each list a 413 response → internal/apidocs/openapi.yaml:109, 152, 178, 242, 284, 310
