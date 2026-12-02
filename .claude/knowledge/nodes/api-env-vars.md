@@ -3,11 +3,11 @@ id: api-env-vars
 kind: api
 title: Environment variables
 summary: Catalogue of env var names grouped by purpose (database, server, console, rate limit, logging, webhooks, ARIA, tooling); names and defaults only; docs/CONFIGURATION.md is the authoritative reference
-tags: [env, environment variables, config, configuration, .env, .env.example, settings, POSTGRES_USER, POSTGRES_PORT, DATABASE_URL, SCIM_ADDR, SCIM_WEBHOOK, CONSOLE_ADDR, CONSOLE_ALLOWED_HOSTS, ARIA_LLM, LOG_DIR, flags, defaults]
+tags: [env, environment variables, config, configuration, .env, .env.example, settings, POSTGRES_USER, POSTGRES_PORT, DATABASE_URL, SCIM_ADDR, SCIM_WEBHOOK, CONSOLE_ADDR, CONSOLE_ALLOWED_HOSTS, ARIA_LLM, ARIA_TIMEZONE, TZ, LOG_DIR, flags, defaults]
 links: [related:command-dev-commands, related:workflow-docker, related:module-logging, related:module-webhook, related:module-aria, related:module-console, related:decision-console-host-allowlist, related:gotcha-container-log-dir]
-sources: [docs/CONFIGURATION.md:1-8, docs/CONFIGURATION.md:98-100, docs/CONFIGURATION.md:151-158, docs/CONFIGURATION.md:219-223, docs/CONFIGURATION.md:251-287, .env.example:1-96, docker-compose.yml:10, scripts/with-env.sh:6-19, internal/store/store.go:51-55, internal/store/store.go:63-72, internal/store/store.go:104-113, internal/store/store.go:133-150, .gitignore:2-4]
+sources: [docs/CONFIGURATION.md:1-8, docs/CONFIGURATION.md:98-100, docs/CONFIGURATION.md:151-158, docs/CONFIGURATION.md:219-223, docs/CONFIGURATION.md:251-287, .env.example:1-96, docker-compose.yml:10, scripts/with-env.sh:6-19, internal/store/store.go:51-55, internal/store/store.go:63-72, internal/store/store.go:104-113, internal/store/store.go:133-150, .gitignore:2-4, Makefile:161-165]
 updated: 2026-11-28
-verified_commit: 4322bf2
+verified_commit: 8d6850c
 ---
 ## Facts
 - docs/CONFIGURATION.md is the authoritative reference; .env.example is kept in step with it → .env.example:1-3, docs/CONFIGURATION.md:1-4
@@ -32,7 +32,9 @@ verified_commit: 4322bf2
 - **Webhooks:** SCIM_WEBHOOK_ALLOW_HTTP (local receivers only), SCIM_WEBHOOK_MAX_ATTEMPTS (default 6) → .env.example:76-81
 - **Webhooks:** SCIM_WEBHOOK_RETENTION_DAYS (default 30; 0 keeps forever) → .env.example:83-85
 - **ARIA:** ARIA_LLM_BASE_URL, ARIA_LLM_API_KEY, ARIA_LLM_MODEL; all three enable the LLM narration → .env.example:87-93
-- **ARIA:** ARIA_TIMEZONE for the off-hours check; defaults to host zone → .env.example:95-96
+- **ARIA:** ARIA_TIMEZONE for the off-hours check; defaults to host zone → .env.example:95-96, docs/CONFIGURATION.md:341
+- **ARIA:** the CLI -since window is capped at 30d; the cap is not an env var → docs/CONFIGURATION.md:363-365
 - **Tooling:** with-env.sh keeps exported shell variables over .env values → scripts/with-env.sh:6, scripts/with-env.sh:12-18
+- **Tooling:** make aria forwards TZ as -timezone only when it is set on the make command line, so ARIA_TIMEZONE is not overridden by a shell-exported TZ → Makefile:161-165
 - **Tooling:** MIGRATE_IMAGE overrides the migrate/migrate:v4.18.1 fallback image → scripts/migrate.sh:18
 - **CI:** the workflow sets POSTGRES_* as job env and no DATABASE_URL → .github/workflows/ci.yml:32-36

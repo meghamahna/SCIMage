@@ -5,12 +5,12 @@ title: Process logging (internal/logging)
 summary: Sets the default slog JSON logger to stdout plus one dated file under LOG_DIR; the audit trail is separate
 tags: [logging, logs, slog, json logs, LOG_DIR, LOG_LEVEL, log file, operational logs, log level]
 links: [related:module-console-auth, related:gotcha-request-body-logging-opt-in, depends_on:entrypoint-cmd-server-main]
-sources: [internal/logging/logging.go:1-74, cmd/server/main.go:71-76]
+sources: [internal/logging/logging.go:1-74, cmd/server/main.go:84-89]
 updated: 2026-11-28
-verified_commit: 924cf37
+verified_commit: 8d6850c
 ---
 ## Facts
-- Setup() configures the default slog logger; called first in cmd/server run() → internal/logging/logging.go:26-28, cmd/server/main.go:72-73
+- Setup() configures the default slog logger; called first in cmd/server run() → internal/logging/logging.go:26-28, cmd/server/main.go:85-86
 - Output is JSON via slog.NewJSONHandler at the level from LOG_LEVEL (default info) → internal/logging/logging.go:29-32, internal/logging/logging.go:53
 - Invalid LOG_LEVEL fails startup with an error naming the allowed values → internal/logging/logging.go:30-31
 - Stdout is always written; a file is added through io.MultiWriter when LOG_DIR is not blank → internal/logging/logging.go:39-51

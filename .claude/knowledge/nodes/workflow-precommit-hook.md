@@ -5,12 +5,12 @@ title: Pre-commit hook and staged secret scan
 summary: .githooks/pre-commit, enabled by make hooks-install, blocks commits with staged secrets, unformatted or unvetted Go, or failing tests
 tags: [pre-commit, git hook, githooks, hooks-install, secrets, secret scan, gofmt, goimports, go vet, commit gate, no-verify, hooksPath]
 links: [related:command-dev-commands, related:workflow-ci, related:gotcha-bare-go-test-skips-postgres]
-sources: [.githooks/pre-commit:1-57, scripts/check-staged-secrets.sh:8-86, Makefile:164-168]
+sources: [.githooks/pre-commit:1-57, scripts/check-staged-secrets.sh:8-86, Makefile:169-170]
 updated: 2026-11-28
-verified_commit: 924cf37
+verified_commit: 8d6850c
 ---
 ## Facts
-- Activate once per clone with `make hooks-install`, which sets core.hooksPath to .githooks; git clone does not carry it → Makefile:164-168, .githooks/pre-commit:4
+- Activate once per clone with `make hooks-install`, which sets core.hooksPath to .githooks; git clone does not carry it → Makefile:169-170, .githooks/pre-commit:4
 - Runs on every commit from any tool; the .claude hooks only fire for Claude → .githooks/pre-commit:2-3
 - First step runs scripts/check-staged-secrets.sh and blocks on any reason → .githooks/pre-commit:11-14
 - Secret scan reads only `git diff --cached` → scripts/check-staged-secrets.sh:10

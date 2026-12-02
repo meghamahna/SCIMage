@@ -5,15 +5,15 @@ title: Architecture overview
 summary: Three binaries over one Postgres database; SCIM listener with auth, rate limit, handlers and transactional store; outbox to webhook dispatcher; optional admin console and ARIA
 tags: [architecture, overview, go, binaries, request path, middleware, multi-tenancy, outbox, console, aria, layout, design, structure, docs]
 links: [depends_on:module-scim, depends_on:module-store, depends_on:module-webhook, depends_on:module-console, depends_on:module-console-auth, depends_on:module-apidocs, depends_on:module-logging, depends_on:module-aria, related:entrypoint-cmd-server-main, related:entrypoint-cmd-scimage-admin-main, related:entrypoint-cmd-aria-main, related:workflow-migrations, related:workflow-docker, related:workflow-ci, related:workflow-precommit-hook, decided_by:decision-audit-in-transaction, decided_by:decision-tenant-scoping, decided_by:decision-request-timeout-before-auth, decided_by:decision-credentials-issued-by-cli, decided_by:decision-console-separate-listener, decided_by:decision-aria-advisory-only, decided_by:decision-stdlib-and-raw-sql, related:glossary-core-terms, documented_in:doc-architecture]
-sources: [cmd/server/main.go:36-44, cmd/server/main.go:58-113, cmd/server/main.go:122-134, cmd/server/main.go:147-197, cmd/scimage-admin/main.go:21-39, cmd/aria/main.go:24-29, docs/ARCHITECTURE.md:28-52, docs/ARCHITECTURE.md:77-82, docs/ARCHITECTURE.md:89-134, docs/ARCHITECTURE.md:259-349, docs/ARCHITECTURE.md:440-548, internal/scim/handler.go:93-98, internal/store/user.go:155-189, internal/webhook/dispatcher.go:82-106, internal/console/auth.go:38-42, internal/logging/logging.go:20-34]
+sources: [cmd/server/main.go:23-23, cmd/server/main.go:54-76, cmd/server/main.go:77-132, cmd/server/main.go:139-151, cmd/server/main.go:157-209, cmd/scimage-admin/main.go:21-39, cmd/aria/main.go:24-29, docs/ARCHITECTURE.md:28-52, docs/ARCHITECTURE.md:77-82, docs/ARCHITECTURE.md:89-134, docs/ARCHITECTURE.md:259-349, docs/ARCHITECTURE.md:440-548, internal/scim/handler.go:93-98, internal/store/user.go:155-189, internal/webhook/dispatcher.go:82-106, internal/console/auth.go:38-42, internal/logging/logging.go:20-34]
 updated: 2026-11-28
-verified_commit: 4322bf2
+verified_commit: 8d6850c
 ---
 ## Binaries
-- cmd/server: SCIM listener, optional admin console, webhook dispatcher → cmd/server/main.go:58-113
+- cmd/server: SCIM listener, optional admin console, webhook dispatcher → cmd/server/main.go:77-209
 - cmd/scimage-admin: tenant, token, attribute, audit and webhook-replay CLI; writes Postgres directly → cmd/scimage-admin/main.go:21-39
 - cmd/aria: audit reviewer CLI; reads the audit log and prints a report → cmd/aria/main.go:1-7, cmd/aria/main.go:24-29
-- Startup order: logging, DSN, webhook config, pool, dispatcher goroutine, listeners → cmd/server/main.go:65-113
+- Startup order: logging, DSN, webhook config, pool, dispatcher goroutine, listeners → cmd/server/main.go:85-132
 ## Request path (SCIM listener)
 - Order: request logging → request timeout → auth → body capture → rate limit → router → handler → store transaction → docs/ARCHITECTURE.md:33-52
 - Routes() chain is logRequests(withTimeout(requireToken(captureBody(throttle(mux))))) → internal/scim/handler.go:93-98
@@ -21,15 +21,15 @@ verified_commit: 4322bf2
 - Rate limiter is a token bucket keyed per issued token, after auth → docs/ARCHITECTURE.md:46
 - Handlers validate payloads and map them to rows, always scoped to the URL tenant → docs/ARCHITECTURE.md:50
 - Store: one pgx transaction per mutation writes the row, audit_log row and outbox row, then commits → internal/store/user.go:155-189
-- /healthz, /readyz and /docs are mounted outside SCIM auth, since none carries tenant data → docs/ARCHITECTURE.md:77-82, cmd/server/main.go:122-132
+- /healthz, /readyz and /docs are mounted outside SCIM auth, since none carries tenant data → docs/ARCHITECTURE.md:77-82, cmd/server/main.go:139-151
 ## Change delivery
 - Outbox: each change queues a webhook_deliveries row inside the same transaction → docs/ARCHITECTURE.md:259-262
-- Dispatcher runs only when SCIM_WEBHOOK_URL is set; it claims due rows with FOR UPDATE SKIP LOCKED → internal/webhook/dispatcher.go:82-106, cmd/server/main.go:111
+- Dispatcher runs only when SCIM_WEBHOOK_URL is set; it claims due rows with FOR UPDATE SKIP LOCKED → internal/webhook/dispatcher.go:82-106, cmd/server/main.go:105-109, cmd/server/main.go:127-132
 - Lease is next_attempt_at pushed forward, so no row lock is held across the HTTP send → docs/ARCHITECTURE.md:287-289
-- Dispatcher context is cancelled only after the HTTP listeners drain → cmd/server/main.go:100-104
+- Dispatcher context is cancelled only after the HTTP listeners drain → cmd/server/main.go:119-123, cmd/server/main.go:208
 - Failure handling: retry with backoff, then dead-letter; replay requeues → docs/ARCHITECTURE.md:305-318
 ## Admin console (optional)
-- Started only when CONSOLE_ADDR is set, as a second http.Server beside the SCIM listener → cmd/server/main.go:36-44, cmd/server/main.go:147-167
+- Started only when CONSOLE_ADDR is set, as a second http.Server beside the SCIM listener → cmd/server/main.go:54-61, cmd/server/main.go:157-176
 - Own listener so it never shares a socket with tenant SCIM traffic → docs/ARCHITECTURE.md:443-446
 - Authentication is a system-wide console token with no sessions or cookies; mutating forms carry a CSRF token → internal/console/auth.go:38-42, docs/ARCHITECTURE.md:475-496
 - Admin surface only; tenant self-service is not offered → internal/console/server.go:1-16
@@ -44,5 +44,5 @@ verified_commit: 4322bf2
 - Never wired into provisioning or authorization decisions → docs/ARCHITECTURE.md:519-523
 ## Cross-cutting
 - Logging is set up first; JSON to stdout, optional daily file under LOG_DIR → internal/logging/logging.go:20-34, docs/ARCHITECTURE.md:527-530
-- Swagger UI and OpenAPI spec are embedded and served on the SCIM listener → cmd/server/main.go:131-132
-- Shutdown: 15s grace per server, dispatcher stopped last → cmd/server/main.go:169-197
+- Swagger UI and OpenAPI spec are embedded and served on the SCIM listener → cmd/server/main.go:150-151
+- Shutdown: 15s grace per server, dispatcher stopped last → cmd/server/main.go:23, cmd/server/main.go:188-208

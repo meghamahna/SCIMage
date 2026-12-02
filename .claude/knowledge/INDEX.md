@@ -7,15 +7,15 @@ Search: `python3 .claude/tools/kg.py query <terms>` · Related: `kg.py neighbors
 Nodes: 63
 
 ## Architecture
-- **architecture-overview**: Three binaries over one Postgres database; SCIM listener with auth, rate limit, handlers and transactional store; outbox to webhook dispatcher; optional admin console and ARIA → `nodes/architecture-overview.md` · `cmd/server/main.go:36-44`
+- **architecture-overview**: Three binaries over one Postgres database; SCIM listener with auth, rate limit, handlers and transactional store; outbox to webhook dispatcher; optional admin console and ARIA → `nodes/architecture-overview.md` · `cmd/server/main.go:23-23`
 
 ## Modules
 - **component-scim-auth**: Per-tenant bearer token middleware; constant-time secret compare; uniform 401; every failure logged once with its reason → `nodes/component-scim-auth.md` · `internal/scim/auth.go:20-31`
 - **component-scim-extended-attributes**: Off by default; when SCIM_EXTENDED_ATTRIBUTES=1 and a tenant registers names, unknown top-level user attributes are stored in a JSONB blob and merged back on reads → `nodes/component-scim-extended-attributes.md` · `internal/scim/extended.go:12-80`
 - **component-scim-ratelimit**: Token-bucket limiter keyed by tenant and key id, placed after auth; 429 tooMany on excess with one Warn log line; env-tunable → `nodes/component-scim-ratelimit.md` · `internal/scim/ratelimit.go:1-109`
 - **component-scim-request-middleware**: Per-request 10s context deadline covering auth and handler, and an opt-in request logger that records bodies only for authenticated calls → `nodes/component-scim-request-middleware.md` · `internal/scim/timeout.go:1-43`
-- **module-apidocs**: Embedded hand-written OpenAPI 3.0.3 spec and vendored Swagger UI served at /docs on the SCIM listener; the spec declares 413, 429, 409 and 500 responses and is never parsed by a test → `nodes/module-apidocs.md` · `internal/apidocs/embed.go:1-66`
-- **module-aria**: Audit Risk Intelligence Advisor: deterministic Go flags on audit_log activity, an uncapped count that marks partial windows, then an optional OpenAI-compatible LLM narrates them; advisory only → `nodes/module-aria.md` · `internal/aria/aria.go:1-9`
+- **module-apidocs**: Embedded hand-written OpenAPI 3.0.3 spec and vendored Swagger UI served at /docs on the SCIM listener; a stdlib test checks $ref targets and that documented operations match the SCIM routes → `nodes/module-apidocs.md` · `internal/apidocs/embed.go:1-11`
+- **module-aria**: Audit Risk Intelligence Advisor: deterministic Go flags on audit_log activity, a partial-window marker from an uncapped count, then an optional OpenAI-compatible LLM narrates them; advisory only → `nodes/module-aria.md` · `internal/aria/aria.go:1-9`
 - **module-console**: Opt-in loopback web UI for the SCIMage operator on its own listener; reuses store calls, Host-allowlisted and token-authenticated, with security headers, a strict CSP and capped POST bodies → `nodes/module-console.md` · `internal/console/server.go:1-16`
 - **module-console-auth**: Console login is a console_tokens credential sent as Bearer or Basic; the Host check runs first, then POSTs pass an origin check and a stateless per-process HMAC form token bound to the operator's key id → `nodes/module-console-auth.md` · `internal/console/auth.go:1-126`
 - **module-logging**: Sets the default slog JSON logger to stdout plus one dated file under LOG_DIR; the audit trail is separate → `nodes/module-logging.md` · `internal/logging/logging.go:1-74`
@@ -24,9 +24,9 @@ Nodes: 63
 - **module-webhook**: Drains the webhook outbox to one configured HTTPS endpoint with HMAC-signed POSTs, retries, dead letters and retention pruning → `nodes/module-webhook.md` · `internal/webhook/dispatcher.go:21-30`
 
 ## Entry points
-- **entrypoint-cmd-aria-main**: Read-only CLI that reviews audit_log for a window, marks partial windows, prints flags, and calls the LLM only when there are findings; flags -tenant, -since, -timezone → `nodes/entrypoint-cmd-aria-main.md` · `cmd/aria/main.go:1-7`
+- **entrypoint-cmd-aria-main**: Read-only CLI that reviews audit_log for a window (max 30 days), marks partial windows, prints flags, and calls the LLM only when there are findings; flags -tenant, -since, -timezone → `nodes/entrypoint-cmd-aria-main.md` · `cmd/aria/main.go:1-3`
 - **entrypoint-cmd-scimage-admin-main**: Operator CLI with six groups (tenant, token, console-token, attribute, audit, webhook); opens the store directly from the environment and never starts a listener → `nodes/entrypoint-cmd-scimage-admin-main.md` · `cmd/scimage-admin/main.go:21-61`
-- **entrypoint-cmd-server-main**: Long-running server: wires logging, store, webhook dispatcher, SCIM and docs on SCIM_ADDR, and the optional console on CONSOLE_ADDR; signal-driven graceful shutdown → `nodes/entrypoint-cmd-server-main.md` · `cmd/server/main.go:22-62`
+- **entrypoint-cmd-server-main**: Long-running server: wires logging, store, webhook dispatcher, SCIM and docs on SCIM_ADDR, and the optional console on CONSOLE_ADDR; signal-driven graceful shutdown → `nodes/entrypoint-cmd-server-main.md` · `cmd/server/main.go:23-23`
 
 ## APIs
 - **api-console-routes**: Read pages under GET /console/*, mutations under POST /console/* with CSRF; all but static need a console token and an allowlisted Host → `nodes/api-console-routes.md` · `internal/console/server.go:125-153`
@@ -46,17 +46,17 @@ Nodes: 63
 ## Workflows
 - **workflow-ci**: ci.yml runs gofmt, go vet, migrations and go test -p 1 against a Postgres 16 service on pushes to main and on PRs, plus govulncheck → `nodes/workflow-ci.md` · `.github/workflows/ci.yml:1-80`
 - **workflow-docker**: Multi-stage Dockerfile builds a static nonroot scimage binary; docker-compose runs only Postgres 16, published on a configurable 127.0.0.1 port; local-testing docker run joins the compose network → `nodes/workflow-docker.md` · `Dockerfile:1-28`
-- **workflow-migrations**: Numbered golang-migrate SQL files in /migrations, applied by make migrate against the Compose Postgres through scripts/migrate.sh → `nodes/workflow-migrations.md` · `migrations/000001_create_users_table.up.sql:1-19`
+- **workflow-migrations**: Numbered golang-migrate SQL files in /migrations (000001 to 000013), applied by make migrate against the Compose Postgres through scripts/migrate.sh → `nodes/workflow-migrations.md` · `migrations/000001_create_users_table.up.sql:1-19`
 - **workflow-precommit-hook**: .githooks/pre-commit, enabled by make hooks-install, blocks commits with staged secrets, unformatted or unvetted Go, or failing tests → `nodes/workflow-precommit-hook.md` · `.githooks/pre-commit:1-57`
 
 ## Commands
-- **command-dev-commands**: Make targets for Postgres, migrations, tests, lint-adjacent format, admin CLI wrappers and ARIA; build, vet and go test run directly with go → `nodes/command-dev-commands.md` · `Makefile:16-168`
+- **command-dev-commands**: Make targets for Postgres, migrations, tests, format, admin CLI wrappers and ARIA; build, vet and go test run directly with go → `nodes/command-dev-commands.md` · `Makefile:12-17`
 
 ## Decisions
-- **decision-aria-advisory-only**: ARIA output is shown to a human and never written back to the store or consulted by the SCIM auth path; deterministic flags and partial-review marks come before any LLM text → `nodes/decision-aria-advisory-only.md` · `internal/aria/aria.go:1-9`
+- **decision-aria-advisory-only**: The LLM narrates precomputed audit signals and never detects, decides, writes or enters the auth or provisioning path; a project rule the AI must not break → `nodes/decision-aria-advisory-only.md` · `internal/aria/aria.go:1-9`
 - **decision-audit-in-transaction**: Successful user and group mutations write their audit_log row and any webhook outbox row inside the change's transaction, so a committed change always has a record; refusals are recorded best-effort after rollback (see the gotcha) → `nodes/decision-audit-in-transaction.md` · `migrations/000002_create_audit_log.up.sql:1-4`
 - **decision-console-host-allowlist**: Requests whose Host is not loopback, the CONSOLE_ADDR host or a CONSOLE_ALLOWED_HOSTS entry get 421 before auth, which blocks DNS rebinding; the port is ignored and bad entries fail startup → `nodes/decision-console-host-allowlist.md` · `internal/console/host.go:20-27`
-- **decision-console-separate-listener**: Admin console is a second http.Server, started only when CONSOLE_ADDR is set, so it never shares a socket with tenant SCIM traffic → `nodes/decision-console-separate-listener.md` · `cmd/server/main.go:41-50`
+- **decision-console-separate-listener**: Admin console is a second http.Server, started only when CONSOLE_ADDR is set, so it never shares a socket with tenant SCIM traffic → `nodes/decision-console-separate-listener.md` · `cmd/server/main.go:54-61`
 - **decision-console-token-csrf**: No login session or cookie; each request presents a console token, and each POST passes an origin check plus a keyed HMAC form token bound to the operator's key id → `nodes/decision-console-token-csrf.md` · `internal/console/csrf.go:18-30`
 - **decision-credentials-issued-by-cli**: No network endpoint can create a SCIM token or console token; scimage-admin writes them straight to Postgres and audits the action → `nodes/decision-credentials-issued-by-cli.md` · `docs/ARCHITECTURE.md:140-152`
 - **decision-real-postgres-tests**: Store and handler integration tests hit the compose or CI Postgres; isolation comes from per-test tenants, not from mocks or serial packages → `nodes/decision-real-postgres-tests.md` · `Makefile:86-93`
@@ -71,7 +71,7 @@ Nodes: 63
 - **decision-webhook-signed-payload**: Each delivery's HMAC-SHA256 covers the timestamp, delivery id and event type as well as the body, so receivers can reject replays and forged routing → `nodes/decision-webhook-signed-payload.md` · `internal/webhook/signer.go:38-66`
 
 ## Gotchas
-- **gotcha-aria-partial-review-count**: A full 200-row read does not prove the window is complete, so ARIA counts the same window uncapped; a failed count still flags the review as partial → `nodes/gotcha-aria-partial-review-count.md` · `internal/aria/aria.go:96-115`
+- **gotcha-aria-partial-review-count**: A full 200-row read does not prove the window is complete, so ARIA counts the same window uncapped; a failed count still flags the review as partial → `nodes/gotcha-aria-partial-review-count.md` · `internal/aria/aria.go:101-119`
 - **gotcha-bare-go-test-skips-postgres**: Running go test without POSTGRES_* or DATABASE_URL skips store and scim integration tests and can look green; use make test → `nodes/gotcha-bare-go-test-skips-postgres.md` · `internal/store/store_test.go:21-24`
 - **gotcha-console-docker-bind-address**: Loopback 127.0.0.1 for CONSOLE_ADDR is right on bare metal but unreachable through Docker port publishing; Docker runs use 0.0.0.0 inside the container, which the Host allowlist still accepts via localhost → `nodes/gotcha-console-docker-bind-address.md` · `README.md:157`
 - **gotcha-container-log-dir**: The image sets no LOG_DIR, so the default writes a file under relative logs/ unless the runner sets LOG_DIR empty for stdout-only logging → `nodes/gotcha-container-log-dir.md` · `Dockerfile:19-28`
@@ -100,6 +100,7 @@ Nodes: 63
 - 000005 → gotcha-tenant-migration-needs-empty-tables
 - 127.0.0.1 → workflow-docker
 - 256 → api-scim-errors
+- 30d → api-console-routes
 - 400 → api-scim-errors
 - 401 → api-scim-errors, component-scim-auth, decision-scim-uniform-401
 - 404 → api-scim-errors
@@ -127,13 +128,13 @@ Nodes: 63
 - architecture → architecture-overview
 - architecture doc → doc-architecture
 - architecture.md → doc-architecture
-- aria → api-console-routes, architecture-overview, data-model-audit-log, decision-aria-advisory-only, doc-architecture, entrypoint-cmd-aria-main, glossary-core-terms, gotcha-aria-partial-review-count, module-aria, module-console
+- aria → api-console-routes, architecture-overview, command-dev-commands, data-model-audit-log, decision-aria-advisory-only, doc-architecture, entrypoint-cmd-aria-main, glossary-core-terms, gotcha-aria-partial-review-count, module-aria, module-console
 - aria window → api-console-routes
 - aria_llm → api-env-vars
 - aria_llm_api_key → module-aria
 - aria_llm_base_url → entrypoint-cmd-aria-main, module-aria
 - aria_llm_model → module-aria
-- aria_timezone → entrypoint-cmd-aria-main, module-aria
+- aria_timezone → api-env-vars, entrypoint-cmd-aria-main, module-aria
 - at-least-once → data-model-webhook-outbox, gotcha-webhook-lease-covers-batch
 - atomic → decision-audit-in-transaction
 - attack-surface → decision-credentials-issued-by-cli
@@ -177,11 +178,12 @@ Nodes: 63
 - commit gate → workflow-precommit-hook
 - compliance → decision-audit-in-transaction
 - compose → workflow-docker
+- composite index → workflow-migrations
 - concurrency → api-scim-patch, module-store
 - config → api-env-vars
 - configuration → api-env-vars
 - connection pool → gotcha-refused-mutation-audit-best-effort
-- console → architecture-overview, decision-aria-advisory-only, decision-console-host-allowlist, decision-console-separate-listener, gotcha-console-docker-bind-address, module-console
+- console → architecture-overview, decision-aria-advisory-only, decision-console-host-allowlist, decision-console-separate-listener, decision-console-token-csrf, gotcha-console-docker-bind-address, module-console
 - console routes → api-console-routes
 - console token → module-console-auth
 - console-token → command-dev-commands, decision-credentials-issued-by-cli, entrypoint-cmd-scimage-admin-main
@@ -195,6 +197,4 @@ Nodes: 63
 - contributing → doc-contributing
 - contributor guide → doc-contributing
 - conventions → doc-contributing
-- cookies → decision-console-token-csrf
-- count → gotcha-aria-partial-review-count
-- … 326 more keywords (search with `kg.py query`)
+- … 336 more keywords (search with `kg.py query`)
