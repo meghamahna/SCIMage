@@ -6,8 +6,8 @@ summary: Opt-in loopback web UI for the SCIMage operator on its own listener; re
 tags: [console, admin console, admin ui, web ui, dashboard, operator, CONSOLE_ADDR, CONSOLE_ALLOWED_HOSTS, host allowlist, 421, 413, body limit, templates, ARIA, webhooks, CSP, security headers]
 links: [depends_on:module-store, depends_on:module-scim, related:module-console-auth, related:api-console-routes, decided_by:decision-console-separate-listener, decided_by:decision-console-token-csrf, decided_by:decision-console-host-allowlist, related:module-apidocs, related:module-aria, documented_in:doc-architecture]
 sources: [internal/console/server.go:1-16, internal/console/server.go:35-63, internal/console/server.go:64-112, internal/console/server.go:121-176, internal/console/host.go:164-172, internal/console/render.go:38-43, internal/console/render.go:70-76, internal/console/static.go:12-32, internal/console/static.go:67-86, internal/console/handlers.go:29-32, internal/console/handlers.go:725-746, internal/console/handlers.go:793-811, internal/console/handlers.go:866-886, cmd/server/main.go:36-40, cmd/server/main.go:54-76, cmd/server/main.go:157-165, docs/ARCHITECTURE.md:442-498]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Purpose: single-operator admin UI (tenants, tokens, attributes, audit, admin audit, webhooks, ARIA). Not a tenant self-service portal → internal/console/server.go:1-16, docs/ARCHITECTURE.md:442-446

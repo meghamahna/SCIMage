@@ -6,8 +6,8 @@ summary: Read-only CLI that reviews audit_log for a window (max 30 days), marks 
 tags: [entrypoint, main, cli, aria, audit review, briefing, since, timezone, ARIA_TIMEZONE, ARIA_LLM_BASE_URL, command, flags, partial review, make aria, MaxWindow]
 links: [calls:module-aria, depends_on:module-store, implements:decision-aria-advisory-only, related:entrypoint-cmd-scimage-admin-main, related:gotcha-aria-partial-review-count, related:command-dev-commands]
 sources: [cmd/aria/main.go:1-3, cmd/aria/main.go:24-29, cmd/aria/main.go:31-35, cmd/aria/main.go:40-56, cmd/aria/main.go:73-85, cmd/aria/main.go:90-112, cmd/aria/main.go:115-148, cmd/aria/main.go:153-168, Makefile:158-165]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Advisory-only by its own header; output goes to stdout, nothing written back → cmd/aria/main.go:1-3

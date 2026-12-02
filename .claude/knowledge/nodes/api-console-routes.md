@@ -6,8 +6,8 @@ summary: Read pages under GET /console/*, mutations under POST /console/* with C
 tags: [routes, endpoints, api, console routes, pages, replay, narrate, aria, webhooks, tenants, tokens, attributes, audit, ARIA window, since, 30d]
 links: [implements:module-console, depends_on:module-console-auth, related:decision-console-host-allowlist]
 sources: [internal/console/server.go:125-153, internal/console/handlers.go:47-70, internal/console/handlers.go:201-228, internal/console/handlers.go:429-433, internal/console/handlers.go:524-541, internal/console/handlers.go:596-622, internal/console/handlers.go:725-770, internal/console/handlers.go:900-920]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Read pages (GET): /console, /console/tenants, /console/tokens, /console/attributes → internal/console/server.go:129-133

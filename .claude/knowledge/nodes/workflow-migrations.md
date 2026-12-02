@@ -6,8 +6,8 @@ summary: Numbered golang-migrate SQL files in /migrations (000001 to 000013), ap
 tags: [migrations, golang-migrate, migrate, schema, sql, ddl, make migrate, down migration, migrate-down, trigger, partial index, check constraint, composite index]
 links: [related:data-model-core-users-groups, related:data-model-tenants-tokens, related:data-model-audit-log, related:data-model-webhook-outbox, related:gotcha-tenant-migration-needs-empty-tables, related:command-dev-commands, documented_in:doc-architecture]
 sources: [migrations/000001_create_users_table.up.sql:1-19, migrations/000012_console_tokens.up.sql:1-29, migrations/000013_audit_log_tenant_at.up.sql:1-6, migrations/000013_audit_log_tenant_at.down.sql:1, migrations/000009_audit_log_fault_injection.up.sql:6-17, Makefile:73-82, scripts/migrate.sh:1-2, docs/ARCHITECTURE.md:104-107]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Files are migrations/NNNNNN_<name>.up.sql and .down.sql, six digits, 000001 to 000013 → migrations/000001_create_users_table.up.sql:1, migrations/000013_audit_log_tenant_at.up.sql:1

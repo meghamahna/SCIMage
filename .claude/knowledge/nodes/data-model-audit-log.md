@@ -6,8 +6,8 @@ summary: Append-only trails for every SCIM mutation and refusal, and every privi
 tags: [audit, audit_log, admin_audit_log, governance, provenance, before after, refusal, denied, aria, trail, index, tenant, newest first]
 links: [decided_by:decision-audit-in-transaction, related:module-store, related:gotcha-refused-mutation-audit-best-effort, related:data-model-tenants-tokens, related:gotcha-aria-partial-review-count, related:workflow-migrations]
 sources: [migrations/000002_create_audit_log.up.sql:1-28, migrations/000005_multi_tenancy.up.sql:53-54, migrations/000006_admin_governance.up.sql:17-34, migrations/000008_audit_log_resource_type.up.sql:1-6, migrations/000009_audit_log_fault_injection.up.sql:1-17, migrations/000012_console_tokens.up.sql:23-29, migrations/000013_audit_log_tenant_at.up.sql:6, internal/store/audit.go:14-99, internal/store/audit.go:163-169, internal/store/adminaudit.go:9-51]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - `audit_log` columns: id BIGSERIAL, at, actor_token (token key id, never the secret), actor_ip, action, result, detail, target_id UUID, before/after JSONB → migrations/000002_create_audit_log.up.sql:6-21

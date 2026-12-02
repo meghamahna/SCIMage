@@ -6,8 +6,8 @@ summary: Loopback 127.0.0.1 for CONSOLE_ADDR is right on bare metal but unreacha
 tags: [gotcha, docker, CONSOLE_ADDR, bind, loopback, 0.0.0.0, port publish, console, local testing, host allowlist]
 links: [related:module-console, related:decision-console-separate-listener, related:decision-console-host-allowlist, related:workflow-docker, documented_in:doc-readme]
 sources: [README.md:157, README.md:241, README.md:245, README.md:255, cmd/server/main.go:54-57, internal/console/host.go:21-27]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Docker deployments bind CONSOLE_ADDR to 0.0.0.0 inside the container, because port publishing forwards to the container's network interface, so a console bound to the container's 127.0.0.1 is unreachable → README.md:255

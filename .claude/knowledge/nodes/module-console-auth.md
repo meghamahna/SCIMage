@@ -6,8 +6,8 @@ summary: Console login is a console_tokens credential sent as Bearer or Basic; t
 tags: [auth, authentication, login, console token, bearer, basic auth, csrf, origin check, sec-fetch-site, session, hmac, constant time, host check]
 links: [depends_on:module-store, related:module-console, decided_by:decision-console-token-csrf, decided_by:decision-console-host-allowlist, documented_in:doc-architecture]
 sources: [internal/console/auth.go:1-126, internal/console/csrf.go:1-128, internal/console/handlers.go:866-896, internal/console/server.go:121-124, docs/ARCHITECTURE.md:475-489]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - No session store and no cookies. Each request carries a console token → internal/console/auth.go:38-42

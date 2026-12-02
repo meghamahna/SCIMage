@@ -6,8 +6,8 @@ summary: Catalogue of env var names grouped by purpose (database, server, consol
 tags: [env, environment variables, config, configuration, .env, .env.example, settings, POSTGRES_USER, POSTGRES_PORT, DATABASE_URL, SCIM_ADDR, SCIM_WEBHOOK, CONSOLE_ADDR, CONSOLE_ALLOWED_HOSTS, ARIA_LLM, ARIA_TIMEZONE, TZ, LOG_DIR, flags, defaults]
 links: [related:command-dev-commands, related:workflow-docker, related:module-logging, related:module-webhook, related:module-aria, related:module-console, related:decision-console-host-allowlist, related:gotcha-container-log-dir]
 sources: [docs/CONFIGURATION.md:1-8, docs/CONFIGURATION.md:98-100, docs/CONFIGURATION.md:151-158, docs/CONFIGURATION.md:219-223, docs/CONFIGURATION.md:251-287, .env.example:1-96, docker-compose.yml:10, scripts/with-env.sh:6-19, internal/store/store.go:51-55, internal/store/store.go:63-72, internal/store/store.go:104-113, internal/store/store.go:133-150, .gitignore:2-4, Makefile:161-165]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - docs/CONFIGURATION.md is the authoritative reference; .env.example is kept in step with it → .env.example:1-3, docs/CONFIGURATION.md:1-4

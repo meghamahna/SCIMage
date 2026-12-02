@@ -6,8 +6,8 @@ summary: Admin console is a second http.Server, started only when CONSOLE_ADDR i
 tags: [decision, console, listener, CONSOLE_ADDR, loopback, separate port, admin surface, why]
 links: [decided_by:module-console, related:module-console, related:module-scim, related:entrypoint-cmd-server-main]
 sources: [cmd/server/main.go:54-61, cmd/server/main.go:157-165, internal/console/server.go:1-16]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Console is off unless CONSOLE_ADDR is set; consoleServer returns nil otherwise → cmd/server/main.go:59-61

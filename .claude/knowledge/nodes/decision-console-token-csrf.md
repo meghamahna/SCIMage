@@ -6,8 +6,8 @@ summary: No login session or cookie; each request presents a console token, and 
 tags: [decision, console, csrf, sessions, bearer, basic auth, origin check, hmac, why]
 links: []
 sources: [internal/console/csrf.go:18-30, internal/console/csrf.go:44-62, internal/console/auth.go:38-42, internal/console/server.go:8-12, internal/console/server.go:174, internal/console/handlers.go:866-896]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Auth uses a token the operator pastes into the browser Basic dialog or sends as Bearer → internal/console/auth.go:38-42

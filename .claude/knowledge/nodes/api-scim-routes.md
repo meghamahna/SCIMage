@@ -6,8 +6,8 @@ summary: Route table for /scim/v2/{tenantID} Users, Groups and discovery, plus u
 tags: [routes, endpoints, api, scim, users, groups, discovery, serviceproviderconfig, healthz, readyz, rest]
 links: [implements:module-scim, related:api-scim-errors, related:api-scim-filter, related:api-scim-patch, related:component-scim-auth, related:model-scim-resources, related:module-apidocs]
 sources: [internal/scim/handler.go:60-98, internal/scim/discovery.go:105-117, internal/scim/health.go:17-40, cmd/server/main.go:139-151]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - Every SCIM path is `/scim/v2/{tenantID}/...`; the tenant segment is the isolation boundary → internal/scim/handler.go:60-62

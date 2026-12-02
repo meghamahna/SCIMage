@@ -6,8 +6,8 @@ summary: A full 200-row read does not prove the window is complete, so ARIA coun
 tags: [gotcha, aria, partial review, truncated, MaxPageSize, cap, count, audit window, newest N of M, race, delta badges]
 links: [related:module-aria, related:entrypoint-cmd-aria-main, related:module-console, related:module-store, related:data-model-audit-log]
 sources: [internal/aria/aria.go:101-119, internal/store/audit.go:198-248, internal/store/user.go:99, internal/console/handlers.go:666-677]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Facts
 - The list is capped at MaxPageSize (200) newest first, so a full batch may be the whole window or only its newest slice → internal/store/user.go:99, internal/aria/aria.go:108-111

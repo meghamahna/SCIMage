@@ -6,8 +6,8 @@ summary: Three binaries over one Postgres database; SCIM listener with auth, rat
 tags: [architecture, overview, go, binaries, request path, middleware, multi-tenancy, outbox, console, aria, layout, design, structure, docs]
 links: [depends_on:module-scim, depends_on:module-store, depends_on:module-webhook, depends_on:module-console, depends_on:module-console-auth, depends_on:module-apidocs, depends_on:module-logging, depends_on:module-aria, related:entrypoint-cmd-server-main, related:entrypoint-cmd-scimage-admin-main, related:entrypoint-cmd-aria-main, related:workflow-migrations, related:workflow-docker, related:workflow-ci, related:workflow-precommit-hook, decided_by:decision-audit-in-transaction, decided_by:decision-tenant-scoping, decided_by:decision-request-timeout-before-auth, decided_by:decision-credentials-issued-by-cli, decided_by:decision-console-separate-listener, decided_by:decision-aria-advisory-only, decided_by:decision-stdlib-and-raw-sql, related:glossary-core-terms, documented_in:doc-architecture]
 sources: [cmd/server/main.go:23-23, cmd/server/main.go:54-76, cmd/server/main.go:77-132, cmd/server/main.go:139-151, cmd/server/main.go:157-209, cmd/scimage-admin/main.go:21-39, cmd/aria/main.go:24-29, docs/ARCHITECTURE.md:28-52, docs/ARCHITECTURE.md:77-82, docs/ARCHITECTURE.md:89-134, docs/ARCHITECTURE.md:259-349, docs/ARCHITECTURE.md:440-548, internal/scim/handler.go:93-98, internal/store/user.go:155-189, internal/webhook/dispatcher.go:82-106, internal/console/auth.go:38-42, internal/logging/logging.go:20-34]
-updated: 2026-11-28
-verified_commit: 8d6850c
+updated: 2026-12-01
+verified_commit: cada4c8
 ---
 ## Binaries
 - cmd/server: SCIM listener, optional admin console, webhook dispatcher → cmd/server/main.go:77-209
