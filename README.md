@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/scimage_logo.png" alt="SCIMage: SCIM Audit and Governance Engine" width="200">
+![SCIMage: SCIM Audit and Governance Engine](docs/assets/scimage_logo.png)
 
-<h1 align="center">🧭 A SCIM 2.0 provisioning server with signed change delivery and an AI-advisory audit trail</h1>
+### A SCIM 2.0 provisioning server with signed change delivery and an AI-advisory audit trail
 
 [![CI](https://github.com/meghamahna/SCIMage/actions/workflows/ci.yml/badge.svg)](https://github.com/meghamahna/SCIMage/actions/workflows/ci.yml)
 [![govulncheck](https://img.shields.io/github/actions/workflow/status/meghamahna/SCIMage/ci.yml?label=govulncheck)](https://github.com/meghamahna/SCIMage/actions/workflows/ci.yml)
