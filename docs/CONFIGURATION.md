@@ -107,7 +107,7 @@ attributes whose names contain `password`, `passwd`, `pwd`, `passphrase`,
 `[redacted]`, as is every value in a PATCH operation that targets one or whose
 `path` isn't a string. A body that isn't valid JSON or is over 64 KiB is
 recorded by size only, a body over the request limit is recorded as
-`body_over_limit` with no content, and each logged body is cut at 2 KB. Query
+`body_over_limit` with no content, and each logged body is cut at 2 KiB. Query
 strings are recorded as sent, without redaction. A request that fails
 authentication gets its method, path and status only, with the method cut at 16
 bytes and the path at 256 bytes. The `Authorization` header is never recorded.
@@ -180,8 +180,8 @@ scimage-admin audit list [-tenant <tenantID>]
 
 A token is shown once, at `issue` time, and only its `sha256` hash is ever
 stored. `label` is what a `token list` row is recognised by later, so name it
-after what's calling ("Okta prod", "Entra staging"), not who ran the command:
-`created_by` (see below) already answers who and when.
+after what's calling ("Okta prod", "Entra staging"), since `created_by` (see
+below) already answers who ran the command and when.
 
 **Tenant names are unique, case-insensitively.** `tenant create` rejects a
 name that only differs from an existing one by casing, the same reasoning
@@ -212,9 +212,9 @@ essentially the same reach as `scimage-admin`: a landing page, view and mutate
 tenants (with each tenant's SCIM base URL), tokens and attributes, watch webhook
 delivery health and replay a parked event, and read the SCIM audit log and the
 admin audit log. When `ARIA_LLM_*` is configured, it also shows ARIA's report
-with an on-demand ARIA Briefing. It is for that one operator, not a
-customer-facing self-service portal: a tenant's own IT staff never log in
-here. The one thing it can't do is mint its own login credential (see below).
+with an on-demand ARIA Briefing. It is for that one operator and offers no
+customer-facing self-service: a tenant's own IT staff never log in here. It
+cannot mint its own login credential (see below).
 
 | Variable | Purpose |
 | --- | --- |
@@ -338,7 +338,7 @@ the human, clear of the store and the auth path.
 | `ARIA_LLM_BASE_URL` | Base URL of an OpenAI-compatible chat-completions API (e.g. `https://api.anthropic.com/v1`). |
 | `ARIA_LLM_API_KEY` | Provider key. Read from the environment and sent only in the request's `Authorization` header, and only when a window has findings. |
 | `ARIA_LLM_MODEL` | Model id to request, e.g. `claude-sonnet-4-5`. |
-| `ARIA_TIMEZONE` | Optional. IANA zone for the off-hours check. Defaults to the host's local zone. |
+| `ARIA_TIMEZONE` | Optional. IANA zone for the off-hours check. Used when the `-timezone` flag is absent; defaults to the host's local zone. |
 
 ARIA works with any OpenAI-compatible chat-completions API: Anthropic's
 compatibility endpoint, OpenAI, OpenRouter, a local Ollama or vLLM, and so on.
@@ -364,6 +364,11 @@ across every tenant. `-since` accepts a bare day count (`7d`) or any Go duration
 (`24h`, `90m`), and defaults to `24h`. It accepts at most `30d` (`720h`) and
 rejects a longer window with an error. The console page offers 1h, 24h, 7d
 and 30d, and falls back to 24h for any other value.
+
+The off-hours check uses the `-timezone` flag first, then `ARIA_TIMEZONE`, then
+the host's local zone. `make aria TZ=...` sets the flag only when `TZ` is given
+on the make command line, so a `TZ` exported in the shell leaves
+`ARIA_TIMEZONE` in effect.
 
 ARIA reads the newest 200 entries in a window. When a window holds more, the
 console shows a "Partial review" notice, and the CLI prints a note in its

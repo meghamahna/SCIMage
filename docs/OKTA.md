@@ -86,9 +86,9 @@ scimage-admin attribute register -tenant <tenantID> -name displayName
 
 Registering, `SCIM_EXTENDED_ATTRIBUTES=1`, and `/Schemas` advertising are covered
 in [CONFIGURATION.md](CONFIGURATION.md#-extensible-attributes). An attribute Okta
-sends that is neither modeled nor registered is accepted and dropped, not an
-error, so an over-broad default mapping won't break provisioning. It just won't
-persist.
+sends that is neither modeled nor registered is accepted and dropped without an
+error, so an over-broad default mapping won't break provisioning, and the value
+does not persist.
 
 ## 👥 5. Groups
 

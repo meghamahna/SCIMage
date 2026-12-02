@@ -18,7 +18,7 @@ guarantees the server is built to keep.
 
 ## 🆘 Reporting a vulnerability
 
-Please report suspected vulnerabilities privately, not in a public issue.
+Please report suspected vulnerabilities privately. A public issue would expose the details before a fix exists.
 
 - Use GitHub's **[private vulnerability reporting](https://github.com/meghamahna/SCIMage/security/advisories/new)**
   (Security → Advisories → *Report a vulnerability*).
@@ -34,12 +34,13 @@ seriously.
 
 ## 🔖 Supported versions
 
-The project has not yet cut a `1.0.0` release. Until it does, fixes land on the
-default branch, and that is the supported target for a report.
+Version `1.0.0` is released. Fixes land on `main` and in the latest release,
+and those are the supported targets for a report.
 
 | Version | Supported |
 | --- | --- |
-| `main` (unreleased) | Yes |
+| `1.0.x` | Yes |
+| `main` | Yes |
 
 ## 🔐 Security model
 
@@ -65,8 +66,8 @@ risks.
   or not at all. Refused mutations are recorded as `denied` entries in a
   separate best-effort write after any open transaction rolls back. A failed
   login (`401`) or a rate-limited request (`429`) writes no audit row and logs
-  one warning with the key id. Privileged CLI actions write an
-  `admin_audit_log` entry the same way.
+  one warning with the key id. Privileged actions, from the CLI
+  or the console, write an `admin_audit_log` entry the same way.
 - **All payloads are validated against the expected schema before they reach the
   database.**
 - **Outbound webhooks are signed** with HMAC-SHA256 over the timestamp, delivery

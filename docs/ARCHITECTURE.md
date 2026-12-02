@@ -62,7 +62,7 @@ auth, on purpose: the token lookup
 `requireToken` performs is itself a database call, and it runs ahead of the
 rate limiter (below), so it's the one query in this path a flood of
 unauthenticated requests can reach unthrottled. Bounding it here means that
-flood costs bounded time and one connection per request, not an open-ended
+flood costs bounded time and one connection per request, with no open-ended
 hold. `DATABASE_MAX_CONNS` bounds the other side of the same problem: how many
 of those connections can exist at once.
 
@@ -97,9 +97,13 @@ Ten tables, described in `/migrations`:
 | `groups` | Groups, scoped by `tenant_id`. Unlike `users`, `DELETE` is a real deletion: the Group schema has no `active` attribute to soft-delete into |
 | `group_members` | The membership join table: `(group_id, user_id)`, with every reference validated against the same tenant before it's inserted |
 | `audit_log` | One row per mutating SCIM call, for either resource: tenant, resource type, actor, action, target, timestamp, before/after |
-| `admin_audit_log` | One row per privileged CLI action: who created a tenant, issued or revoked a token, registered an attribute, and when |
+| `admin_audit_log` | One row per privileged action, from the CLI or the console: who created a tenant, issued or revoked a token, registered an attribute, and when |
 | `tenant_attributes` | The per-tenant extensible-attribute registry: which extra attribute names to capture into `users.extended_attributes`, and the type to declare in `/Schemas` |
 | `webhook_deliveries` | The outbound queue: tenant, payload, status, attempts, lease |
+
+Migration `000013` adds `idx_audit_log_tenant_at` on
+`audit_log (tenant_id, at DESC, id DESC)`, so a tenant's audit window reads its
+newest rows directly.
 
 Migration `000009` also puts a `BEFORE INSERT` trigger on `audit_log` that
 raises an error when the session setting `scimage.simulate_audit_failure` is
@@ -110,9 +114,9 @@ does nothing.
 ## 🏢 Multi-tenancy
 
 One SCIMage process and one Postgres database serve every tenant: the shared
-pool model, not one deployment per customer. A tenant is a row plus a foreign
-key on everything else; isolation is enforced by scoping every query on
-`tenant_id`, not by separate infrastructure.
+pool model, with a single deployment for all customers. A tenant is a row plus a
+foreign key on everything else; isolation is enforced by scoping every query on
+`tenant_id`, with no separate infrastructure per tenant.
 
 **Addressing.** `https://<host>/scim/v2/{tenantID}/Users`: one host, one
 certificate. That URL, plus an issued token, is what a customer pastes into
@@ -137,19 +141,21 @@ validated against this tenant's own `users` in the same statement that adds
 it, so a group can't reference another tenant's user even if a caller
 already knows its id.
 
-**Issuing is a CLI, not an endpoint.** `cmd/scimage-admin` creates tenants and
-issues/lists/revokes tokens by talking to Postgres directly. Keeping that
-surface off the network means there's no HTTP endpoint that can create a
-credential, which is a smaller attack surface than an admin API would be.
+**Issuing happens outside the SCIM listener.** `cmd/scimage-admin` creates
+tenants and issues, lists and revokes tokens by talking to Postgres directly.
+The SCIM listener has no endpoint that creates a credential. The opt-in
+[admin console](#-admin-console) can create tenants and issue and revoke tenant
+tokens over its own listener, which is off by default and bound to loopback in
+the recommended setup. It cannot mint its own login credential: only
+`scimage-admin console-token` issues that.
 
-**Privileged actions are audited too, not just SCIM API mutations.**
+**Privileged actions are audited alongside SCIM API mutations.**
 Creating a tenant, issuing a token and revoking a token each write an
 `admin_audit_log` entry (actor, action, target, timestamp) in the same
 transaction as the change, the identical discipline `audit_log` already
 applies to user mutations. `actor` defaults to `$USER`/`$USERNAME` and can be
 overridden with `-created-by`, so the trail names a real operator. A revoke that
-turns out to be a no-op (the
-token was already dead) writes nothing, so a retried command doesn't pad the
+turns out to be a no-op (the token was already dead) writes nothing, so a retried command doesn't pad the
 trail with duplicate entries. `scimage-admin audit list [-tenant <id>]`
 surfaces it.
 
@@ -186,8 +192,8 @@ Refusals are recorded too, as rows with result `denied`: a duplicate
 and `PATCH`), a missing user or group (including on `PATCH`), an invalid
 `PATCH`, an invalid group member reference, and the handler's refusals: `413`
 for an oversized body on `POST`, `PUT` and `PATCH`, and `400` for an unparseable
-body, a schema validation failure or a body `id` that differs from the path. A refusal is written by `RecordRefusal` after any
-open transaction has rolled back, since no row changed and there is nothing to
+body, a schema validation failure or a body `id` that differs from the path. A
+refusal is written by `RecordRefusal` after any open transaction has rolled back, since no row changed and there is nothing to
 commit together. The write ignores client disconnects, times out after 5
 seconds, and is best-effort: a failure is logged. A target id that isn't a uuid
 is stored as null. A burst of denials is visible to a reviewer.
@@ -214,9 +220,9 @@ An implementation carries three obligations the compiler leaves open:
 2. **Return a non-nil result alongside a nil error.** The handler dereferences
    what it gets back directly.
 3. **Scope every method to the `tenantID` argument.** The handler passes the
-   tenant resolved from the caller's own token, not from anything the request
-   body names. An implementation that ignored it would reopen the cross-tenant
-   isolation the bundled store enforces structurally.
+   tenant resolved from the caller's own token, and nothing the request
+   body names can change it. An implementation that ignored it would reopen the
+   cross-tenant isolation the bundled store enforces structurally.
 
 The interface currently lives in `internal/scim`, so supplying an implementation
 means forking rather than importing. Moving the domain types to an importable
@@ -361,8 +367,8 @@ dead-lettered one is kept for a human to inspect and replay. The sweep is deploy
 rather than tenant-scoped: one dispatcher runs it for the whole server, and a
 partial index on `(delivered_at) WHERE status = 'delivered'` keeps the periodic
 `DELETE` a range scan rather than a growing full-table scan. A delivered row is
-an operational receipt, not the audit trail. `audit_log` is the authoritative,
-untouched record of every change.
+an operational receipt. `audit_log` is the authoritative, untouched record of
+every change.
 
 ### 🔑 Signing
 
@@ -519,8 +525,8 @@ so a clean review runs without a key.
 ARIA prints its briefing for a human, and the
 code routes it only there, clear of the store and the auth path. The human
 decides, and the model only advises on activity. Wiring an LLM into a
-provisioning or authorization decision would break that guarantee, so the
-`code-reviewer` gate treats it as a critical finding.
+provisioning or authorization decision would break that guarantee, so
+reviewers treat it as a design break.
 
 ## 📜 Logging
 

@@ -48,7 +48,7 @@ considered deferral, with a note on why it waited.
 - **Wiring ARIA into any decision.** ARIA is advisory: it reads the audit log and
   narrates signals for a human. Giving the model a path into an authorization or
   provisioning decision, or into the auth middleware, would break the core
-  security design. This is a permanent non-goal, not a deferral. See
+  security design. This is a permanent non-goal that will not be revisited. See
   [SECURITY.md](SECURITY.md).
 - **A password or credential store.** SCIMage never accepts or stores user
   passwords; `changePassword` is advertised as unsupported. Identity providers own

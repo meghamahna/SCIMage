@@ -1,9 +1,8 @@
 # 📜 Changelog
 
 All notable changes to SCIMage are recorded here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
-follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once it tags a
-release.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 <!-- toc -->
 ## 📑 Contents
@@ -54,15 +53,26 @@ and integrator tooling, built on top of the `1.0.0` surface below.
   and a vendored Swagger UI (no CDN), embedded and served on the SCIM server. It
   is unauthenticated by design, since it describes the public protocol and
   carries no tenant data.
+- **Audit log index** (migration `000013`): `idx_audit_log_tenant_at` on
+  `audit_log (tenant_id, at DESC, id DESC)` lets a tenant's audit window read
+  its newest rows directly instead of filtering or sorting them.
 
 ### 🔄 Changed
 
 - **Console ARIA windows**: the ARIA page reviews only the windows its selector
   offers (1h, 24h, 7d and 30d), to keep its cost bounded. Any other `since`
-  value falls back to 24h. The `aria` CLI still accepts any `-since`.
+  value falls back to 24h. The `aria` CLI accepts `-since` up to 30d (`720h`),
+  the same limit as the console's widest window, and rejects a longer one with
+  an error.
 
 ### 🐛 Fixed
 
+- **`make aria` leaves `ARIA_TIMEZONE` in effect**: the target passes
+  `-timezone` only when `TZ` is given on the make command line, so a `TZ`
+  exported in the shell no longer overrides `ARIA_TIMEZONE`.
+- **Console ARIA page counted a full window twice**: a window of exactly 200
+  entries ran its entry count twice, once for the partial-review check and
+  again for the change badges. The badges now reuse the first count.
 - **OpenAPI spec lists the error responses the API returns**: `429` on every
   operation, `409` on user `PATCH` and group `PUT` and `PATCH`, `externalId`
   in the `409` description, and a shared `500` response.

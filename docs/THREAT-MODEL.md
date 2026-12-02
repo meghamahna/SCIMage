@@ -5,7 +5,7 @@ threats that cross them, and the mitigations already in the code. It also states
 the assumptions the design makes about its deployment and the risks it
 deliberately leaves to the operator.
 
-It is a working threat model for a self-hosted server, not a formal
+It is a working threat model for a self-hosted server and carries no formal
 certification. The mechanisms named here are implemented and covered by tests;
 [ARCHITECTURE.md](ARCHITECTURE.md) has the detail, and [SECURITY.md](../SECURITY.md)
 has the reporting process.
@@ -108,8 +108,8 @@ receiver. Each is an assumption listed at the end.
   authentication (`401`) or a rate-limited request (`429`) writes no audit row
   and logs one warning with the key id, so those are visible
   in the logs. The audit actor's IP comes from the
-  connection, not a caller-supplied `X-Forwarded-For`, which would otherwise let a
-  caller forge the recorded origin.
+  connection and ignores any caller-supplied `X-Forwarded-For`, which would
+  otherwise let a caller forge the recorded origin.
 - **Denial of service (authenticated).** Rate limiting is per authenticated
   caller (token-bucket), so one tenant's flood spends only its own budget. See the
   residual-risk note on pre-authentication volume.
@@ -131,7 +131,7 @@ receiver. Each is an assumption listed at the end.
   nothing goes out unsigned.
 - **Exfiltration via redirect (information disclosure).** The payload carries user
   attributes and is signed for the configured host only. Redirects are never
-  followed: a `3xx` is reported for the operator, not chased to another host.
+  followed: a `3xx` is reported for the operator and never chased to another host.
   Plaintext `http` is refused unless explicitly opted in for a local receiver.
 - **A hostile receiver response.** The error body stored in `last_error` is read
   bounded, truncated in runes, and stripped of NUL and invalid UTF-8, so a
@@ -143,9 +143,10 @@ receiver. Each is an assumption listed at the end.
 - **Repudiation of privileged actions.** Creating a tenant, issuing a token and
   revoking one each write an `admin_audit_log` entry in the same transaction as
   the action, naming a real operator by default (`$USER`, overridable).
-- **Keeping the privileged surface off the network.** Tenant and token
-  administration is a CLI against the database, not an HTTP endpoint, so it isn't
-  reachable from the internet at all.
+- **Keeping the privileged surface off the SCIM listener.** Tenant and token
+  administration is a CLI against the database, and the SCIM listener has no
+  endpoint for it. The opt-in console exposes the same actions on a separate
+  listener, covered in B6.
 
 ### 🤖 B5: ARIA
 

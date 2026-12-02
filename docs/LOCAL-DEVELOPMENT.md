@@ -42,7 +42,7 @@ docker info >/dev/null 2>&1 && echo "daemon: RUNNING" || echo "daemon: NOT RUNNI
 ```
 
 > **Windows:** the `Makefile` targets and `.githooks/pre-commit` are
-> bash scripts; use WSL2, not native PowerShell/cmd.
+> bash scripts, so run them under WSL2 (native PowerShell and cmd cannot run them).
 
 ## 📥 Clone and configure
 
@@ -61,7 +61,7 @@ every fresh clone.
 
 Run `make` with no arguments to see this same list generated from the
 Makefile itself. `SERVICE=` and other variables are passed as `make up
-SERVICE=postgres`, not `--service=postgres`.
+SERVICE=postgres` (there is no `--service=` flag).
 
 | Command | What it does | Comments |
 | --- | --- | --- |
@@ -91,15 +91,20 @@ SERVICE=postgres`, not `--service=postgres`.
 | `make attr-list TENANT=<id>` | Lists a tenant's registered extra attributes | Requires `TENANT` |
 | `make attr-unregister TENANT=<id> NAME=displayName` | Removes a registered attribute | Stops future capture; doesn't touch stored values |
 | `make audit-list [TENANT=<id>]` | Reads the admin-audit trail | Every tenant created, token issued or revoked, attribute registered; omit `TENANT` for every tenant |
-| `make aria [TENANT=<id>] [SINCE=24h]` | Runs ARIA, the advisory audit reviewer | Optional `TZ=` for the off-hours check; needs the `ARIA_LLM_*` variables only when a window has findings |
+| `make aria [TENANT=<id>] [SINCE=24h]` | Runs ARIA, the advisory audit reviewer | Optional `TZ=` for the off-hours check; `SINCE` goes up to `30d` and a longer window is an error; needs the `ARIA_LLM_*` variables only when a window has findings |
 | `make hooks-install` | Activates the real git pre-commit hook | One-time per clone; doesn't travel with the repo |
 
 ## 🎨 Launch the UI (admin console + API docs)
 
 Two browser-facing surfaces ship with the server:
 
-- **Admin console** at `/console`: an opt-in admin UI with essentially the same reach as the CLI above. View and mutate tenants (each with its SCIM base URL), tokens and attributes; watch webhook delivery health and replay a parked event; and read the audit trails and ARIA's report (with an optional ARIA briefing). Issuing the console's own sign-in credential stays on the CLI.
-- **API reference** at `/docs`: interactive Swagger UI, served unauthenticated (it describes the public protocol and carries no tenant data).
+- **Admin console** at `/console`: an opt-in admin UI with essentially the
+  same reach as the CLI above. View and mutate tenants (each with its SCIM base
+  URL), tokens and attributes; watch webhook delivery health and replay a
+  parked event; and read the audit trails and ARIA's report (with an optional
+  ARIA briefing). Issuing the console's own sign-in credential stays on the CLI.
+- **API reference** at `/docs`: interactive Swagger UI, served unauthenticated
+  (it describes the public protocol and carries no tenant data).
 
 The console stays off until you turn it on. Three steps to launch it:
 
@@ -107,7 +112,7 @@ The console stays off until you turn it on. Three steps to launch it:
 # 1. enable the console listener (loopback, opt-in)
 echo 'CONSOLE_ADDR=127.0.0.1:8090' >> .env
 
-# 2. mint a console credential (system-wide, not a tenant token); shown once
+# 2. mint a console credential (a system-wide credential, separate from tenant tokens); shown once
 make console-token LABEL="local console"
 
 # 3. (re)start the server
@@ -152,8 +157,8 @@ reasoning:
 | `members[].value`, `members[].$ref` | User ids and a link back to `/Users/{id}`; `members[].display` is accepted but never populated |
 | `meta.resourceType`, `.created`, `.lastModified`, `.location` | Server-managed |
 
-`DELETE /Groups/{id}` is a real deletion, not the soft delete `DELETE
-/Users/{id}` does, because the Group schema has no `active` attribute to
+`DELETE /Groups/{id}` is a real deletion. `DELETE /Users/{id}` is a soft
+delete. Groups differ because the Group schema has no `active` attribute to
 deactivate into.
 
 ## 💾 Migrations
@@ -167,12 +172,12 @@ runs the official `migrate/migrate` image on the compose network, so no local
 install is required either way.
 
 To add a migration, create the next numbered pair by hand (check
-`migrations/` for the current highest number; this example is illustrative,
-not the literal next one):
+`migrations/` for the current highest number and use the next one; the number
+below is only an example):
 
 ```text
-migrations/000013_<description>.up.sql
-migrations/000013_<description>.down.sql
+migrations/000014_<description>.up.sql
+migrations/000014_<description>.down.sql
 ```
 
 Write the `down` half alongside it, and test the round trip
@@ -260,10 +265,11 @@ make aria TENANT=<tenantID> SINCE=7d       # one tenant, last 7 days
 make aria SINCE=48h TZ=America/Vancouver   # custom window and off-hours timezone
 ```
 
-`SINCE` accepts a day count (`7d`) or any Go duration (`24h`, `90m`), and
-defaults to `24h`. A quiet window prints a deterministic "nothing tripped the
-thresholds" line and skips the model, so a clean review runs even with no key
-configured. ARIA calls the LLM only when a window has something to summarize.
+`SINCE` accepts a day count (`7d`) or any Go duration (`24h`, `90m`) up to
+`30d`, and a longer window is an error. It defaults to `24h`. A quiet window
+prints a deterministic "nothing tripped the thresholds" line and skips the
+model, so a clean review runs even with no key configured. ARIA calls the LLM
+only when a window has something to summarize.
 [Configuration](CONFIGURATION.md#-audit-review-aria) lists every variable and
 flag.
 
