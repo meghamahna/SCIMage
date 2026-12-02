@@ -11,7 +11,7 @@ import (
 )
 
 // decodeAuditUser unmarshals a User audit image, failing the test if it's
-// missing or malformed — callers assert on it, so a nil image here means the
+// missing or malformed. Callers assert on it, so a nil image here means the
 // wrong thing was asked for.
 func decodeAuditUser(t *testing.T, raw json.RawMessage) User {
 	t.Helper()
@@ -51,8 +51,8 @@ func countAudit(t *testing.T, s *Store, tenantID string) int {
 }
 
 // newFaultInjectingStore builds a *Store backed by a dedicated, single
-// connection pool, so a session-level setting on it can't leak onto — or be
-// disturbed by — any other test's connection. MaxConns: 1 guarantees every
+// connection pool, so a session-level setting on it can't leak onto (or be
+// disturbed by) any other test's connection. MaxConns: 1 guarantees every
 // Begin() a mutation opens against this pool lands on that one connection,
 // which is what lets a plain session-scoped SET (not SET LOCAL) reach a
 // mutation's own internally-opened transaction: the caller can't wrap it in
@@ -60,13 +60,13 @@ func countAudit(t *testing.T, s *Store, tenantID string) int {
 // and the store methods don't accept an external pgx.Tx.
 //
 // Closing the pool at test end tears down that one connection outright, so
-// the setting never has to be reset — nothing else was ever able to see it.
+// the setting never has to be reset: nothing else was ever able to see it.
 func newFaultInjectingStore(t *testing.T) *Store {
 	t.Helper()
 
 	dsn, err := DSNFromEnv()
 	if err != nil {
-		t.Skipf("no database configured — run `make test` (%v)", err)
+		t.Skipf("no database configured; run `make test` (%v)", err)
 	}
 
 	cfg, err := pgxpool.ParseConfig(dsn)
@@ -89,7 +89,7 @@ func newFaultInjectingStore(t *testing.T) *Store {
 // audit_log_fault_injection (migrations/000009) raises on insert while this
 // session's scimage.simulate_audit_failure flag is set, forcing the entry
 // insert to fail so the mutation has to roll back rather than commit
-// unrecorded — with no footprint outside this test's own connection.
+// unrecorded, with no footprint outside this test's own connection.
 func TestMutationRollsBackWhenAuditFails(t *testing.T) {
 	s := newFaultInjectingStore(t)
 	ctx := context.Background()
@@ -103,7 +103,7 @@ func TestMutationRollsBackWhenAuditFails(t *testing.T) {
 		name := uniqueUserName()
 
 		if _, err := s.CreateUser(ctx, tenantID, &User{UserName: name, Active: true}, testAudit(tenantID)); err == nil {
-			t.Fatal("CreateUser succeeded despite the injected audit failure — the mutation was not rolled back")
+			t.Fatal("CreateUser succeeded despite the injected audit failure; the mutation was not rolled back")
 		}
 
 		var n int
@@ -112,7 +112,7 @@ func TestMutationRollsBackWhenAuditFails(t *testing.T) {
 			t.Fatalf("count users: %v", err)
 		}
 		if n != 0 {
-			t.Errorf("found %d rows for %q — the create committed without an audit entry", n, name)
+			t.Errorf("found %d rows for %q; the create committed without an audit entry", n, name)
 		}
 	})
 }
@@ -222,7 +222,7 @@ func TestAuditEntryWrittenWithMutation(t *testing.T) {
 			t.Errorf("result = %q, want %q", got.Result, ResultDenied)
 		}
 		if got.Detail == "" {
-			t.Error("detail is empty — a refusal should say why")
+			t.Error("detail is empty; a refusal should say why")
 		}
 		if got.Before != nil || got.After != nil {
 			t.Errorf("before/after = %+v/%+v, want neither on a refusal", got.Before, got.After)
@@ -353,7 +353,7 @@ func entriesFor(t *testing.T, s *Store, tenantID string) []AuditEntry {
 }
 
 // ListAuditEntriesSince windows by time and, with an empty tenantID, spans
-// every tenant — the deployment-wide review ARIA runs. A set tenantID keeps
+// every tenant: the deployment-wide review ARIA runs. A set tenantID keeps
 // the same isolation ListAuditEntries holds.
 func TestListAuditEntriesSince(t *testing.T) {
 	s := newTestStore(t)

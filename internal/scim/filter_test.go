@@ -135,7 +135,7 @@ func TestListUsersFiltered(t *testing.T) {
 		list := matched(t, `userName+eq+%22`+strings.ToUpper(created.UserName)+`%22`)
 
 		if list.TotalResults != 1 {
-			t.Fatalf("totalResults = %d, want 1 — a differently-cased name is the same identity", list.TotalResults)
+			t.Fatalf("totalResults = %d, want 1; a differently-cased name is the same identity", list.TotalResults)
 		}
 		if list.Resources[0].ID != created.ID {
 			t.Errorf("matched %s, want %s", list.Resources[0].ID, created.ID)
@@ -153,7 +153,7 @@ func TestListUsersFiltered(t *testing.T) {
 		}
 	})
 
-	// "No such user" is an empty list, not a 404 — the client is asking whether
+	// "No such user" is an empty list, not a 404: the client is asking whether
 	// one exists, and 404 would read as the endpoint being wrong.
 	t.Run("no match is an empty list", func(t *testing.T) {
 		list := matched(t, `userName+eq+%22nobody-`+created.UserName+`%22`)

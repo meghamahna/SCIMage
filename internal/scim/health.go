@@ -24,7 +24,7 @@ const readyTimeout = 2 * time.Second
 // restart loop that can't help. Readiness is where the database belongs.
 //
 // Mounted outside the auth and tenant path so an orchestrator can probe it
-// without a token — see cmd/server.
+// without a token; see cmd/server.
 func LivenessHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeHealth(w, http.StatusOK, "ok")

@@ -28,7 +28,7 @@ type consoleIT struct {
 }
 
 // newConsoleIT drives the real store against the compose Postgres, never a
-// mock — the same discipline the rest of the suite uses. It skips when no
+// mock, the same discipline the rest of the suite uses. It skips when no
 // database is configured.
 func newConsoleIT(t *testing.T) *consoleIT {
 	t.Helper()
@@ -36,7 +36,7 @@ func newConsoleIT(t *testing.T) *consoleIT {
 
 	dsn, err := store.DSNFromEnv()
 	if err != nil {
-		t.Skipf("no database configured — run `make test` (%v)", err)
+		t.Skipf("no database configured; run `make test` (%v)", err)
 	}
 	s, err := store.New(ctx, dsn)
 	if err != nil {
@@ -341,7 +341,7 @@ func TestConsoleReplayRequiresCSRF(t *testing.T) {
 }
 
 // A replay for a delivery that isn't parked (here, one that doesn't exist)
-// reports it cleanly rather than 500-ing — exercising the route, CSRF, handler,
+// reports it cleanly rather than 500-ing, exercising the route, CSRF, handler,
 // and the store's ErrNotFound guard end to end.
 func TestConsoleReplayUnknownDelivery(t *testing.T) {
 	it := newConsoleIT(t)
@@ -358,7 +358,7 @@ func TestConsoleReplayUnknownDelivery(t *testing.T) {
 
 // The Generate/Refresh button fetches with X-Requested-With and expects just the
 // briefing block back, so it can swap it in place without leaving /console/aria.
-// Scoped to a fresh, empty tenant so there are no findings — which keeps the test
+// Scoped to a fresh, empty tenant so there are no findings, which keeps the test
 // off the real LLM (a window with findings would try to narrate).
 func TestConsoleARIANarrateReturnsFragment(t *testing.T) {
 	it := newConsoleIT(t)
@@ -423,7 +423,7 @@ func TestConsoleReplayJSONUnknown(t *testing.T) {
 }
 
 // A tenant created in the console must show the SCIM base URL an operator hands
-// an identity provider — the path parity the CLI already had.
+// an identity provider: the path parity the CLI already had.
 func TestConsoleTenantsPageShowsBaseURL(t *testing.T) {
 	it := newConsoleIT(t)
 	name := fmt.Sprintf("console-baseurl-%d", time.Now().UnixNano())

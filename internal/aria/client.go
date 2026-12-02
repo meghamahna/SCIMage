@@ -20,9 +20,9 @@ const (
 )
 
 // Config points ARIA at an LLM. The endpoint is left to the operator so ARIA
-// isn't bound to one provider: any OpenAI-compatible chat-completions API works
-// — Anthropic's compatibility endpoint, OpenAI, OpenRouter, a local Ollama or
-// vLLM, and so on.
+// isn't bound to one provider: any OpenAI-compatible chat-completions API
+// works (Anthropic's compatibility endpoint, OpenAI, OpenRouter, a local
+// Ollama or vLLM, and so on).
 type Config struct {
 	BaseURL string
 	APIKey  string
@@ -30,8 +30,8 @@ type Config struct {
 }
 
 // ConfigFromEnv reads ARIA_LLM_BASE_URL, ARIA_LLM_API_KEY and ARIA_LLM_MODEL.
-// The key comes from the environment only — never a flag, never a file, never
-// logged — the same discipline the rest of the server holds for secrets.
+// The key comes from the environment only (never a flag, never a file, never
+// logged), the same discipline the rest of the server holds for secrets.
 func ConfigFromEnv() (Config, error) {
 	cfg := Config{
 		BaseURL: strings.TrimRight(strings.TrimSpace(os.Getenv("ARIA_LLM_BASE_URL")), "/"),

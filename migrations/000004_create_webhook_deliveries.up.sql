@@ -1,6 +1,6 @@
 -- The outbound half of a mutation, queued in the same transaction as the change
 -- and its audit entry. A committed change is always queued and a rolled-back
--- one never is — the same reasoning that puts the audit row inside the
+-- one never is, by the same reasoning that puts the audit row inside the
 -- transaction. Sending straight from the handler after COMMIT cannot give that:
 -- the process can die between the two, and there is no way to tell afterwards
 -- whether the event went out.

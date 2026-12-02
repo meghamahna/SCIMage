@@ -85,7 +85,7 @@ func TestPatchReplaceAttributes(t *testing.T) {
 		t.Errorf("emails = %+v, want kylie@example.com", out.Emails)
 	}
 
-	// Attributes the patch didn't mention survive — that's what makes it a
+	// Attributes the patch didn't mention survive; that's what makes it a
 	// partial update rather than a replace.
 	if out.UserName != created.UserName {
 		t.Errorf("userName = %q, want it unchanged at %q", out.UserName, created.UserName)

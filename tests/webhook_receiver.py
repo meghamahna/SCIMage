@@ -3,7 +3,7 @@
 deliveries. Verifies X-SCIMage-Signature the same way internal/webhook.Verify
 does, then prints the event. Stdlib only.
 
-Listens on http://127.0.0.1:9099/scim-events — point SCIM_WEBHOOK_URL there.
+Listens on http://127.0.0.1:9099/scim-events; point SCIM_WEBHOOK_URL there.
 
 Usage:
     SCIM_WEBHOOK_SECRET=<same secret the server is configured with> \
@@ -36,7 +36,7 @@ def verify(header, delivery_id, event, body):
     if abs(time.time() - int(stamp)) > TOLERANCE_SECONDS:
         return False, "signature timestamp outside tolerance"
 
-    # Newline-separated, body last — the same material internal/webhook.Sign
+    # Newline-separated, body last: the same material internal/webhook.Sign
     # computes the HMAC over.
     material = f"{stamp}\n{delivery_id}\n{event}\n".encode() + body
     expected = hmac.new(SECRET.encode(), material, hashlib.sha256).hexdigest()

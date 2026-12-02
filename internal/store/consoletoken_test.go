@@ -251,7 +251,7 @@ func TestListConsoleTokens(t *testing.T) {
 		t.Errorf("Label = %q, want %q", found.Label, "in the list")
 	}
 	if found.SecretHash == nil {
-		t.Error("SecretHash is nil in the listing — auth needs it for the compare")
+		t.Error("SecretHash is nil in the listing; auth needs it for the compare")
 	}
 }
 

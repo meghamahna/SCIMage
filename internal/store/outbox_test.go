@@ -1,8 +1,8 @@
 package store
 
 // Integration tests against the real compose Postgres. The properties worth
-// covering here are transactional — that a queued event shares the mutation's
-// commit, and that a claim leases a row — and neither is observable without a
+// covering here are transactional (that a queued event shares the mutation's
+// commit, and that a claim leases a row), and neither is observable without a
 // real database.
 
 import (
@@ -26,7 +26,7 @@ func newEventStore(t *testing.T) *Store {
 }
 
 // deliveriesFor reads the queue for one user. Each test's rows live under its
-// own tenant and its own target, so asserting on one target id is enough —
+// own tenant and its own target, so asserting on one target id is enough:
 // nothing else could have queued against it.
 func deliveriesFor(t *testing.T, s *Store, targetID string) []Delivery {
 	t.Helper()
@@ -147,7 +147,7 @@ func TestMutationsQueueTheirChangeEvent(t *testing.T) {
 // Both shapes of deprovisioning have to reach a receiver as the same event.
 // Identity providers overwhelmingly send PATCH active:false rather than DELETE
 // (see the Phase 8 interop notes), and that PATCH is applied through the same
-// full-replace path as a PUT — so naming the event after the method would emit
+// full-replace path as a PUT, so naming the event after the method would emit
 // user.replaced for the one change a receiver most needs to act on.
 func TestDeprovisioningConvergesOnOneEventType(t *testing.T) {
 	ctx := context.Background()
@@ -380,7 +380,7 @@ func TestDeliveryOutcomesArePersisted(t *testing.T) {
 // a delivered row newer than the cutoff, a pending row still in flight, and a
 // dead-lettered one kept for a human to replay.
 //
-// The sweep is deployment-wide, not tenant-scoped — one dispatcher runs it for
+// The sweep is deployment-wide, not tenant-scoped: one dispatcher runs it for
 // the whole server. So this test can't assert on a global row count while other
 // store tests create deliveries concurrently; it backdates the one row it wants
 // gone and uses a recent-past cutoff, which leaves every other test's fresh rows
@@ -692,7 +692,7 @@ func TestAHostileErrorBodyStillRecords(t *testing.T) {
 
 	id := deliveriesFor(t, s, created.ID)[0].ID
 
-	// A NUL, an invalid UTF-8 sequence, and multi-byte runes past the limit —
+	// A NUL, an invalid UTF-8 sequence, and multi-byte runes past the limit,
 	// so the truncation has to land on a rune boundary rather than mid-sequence.
 	hostile := "bad\x00request \xff\xfe " + strings.Repeat("é", 2*maxCauseLen)
 	if err := s.DeadLetterDelivery(ctx, id, hostile); err != nil {

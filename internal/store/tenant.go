@@ -27,7 +27,7 @@ const uniqueTenantNameIndex = "idx_tenants_name_lower"
 // newTenantID is a prefixed opaque string rather than a plain UUID: it is
 // pasted once into a customer's identity provider as part of the SCIM base
 // URL, so the prefix makes it recognisable in logs and admin CLI output, and
-// its randomness keeps it immutable — nothing about it should ever need to
+// its randomness keeps it immutable: nothing about it should ever need to
 // change once an IdP has it configured.
 func newTenantID() (string, error) {
 	b := make([]byte, tenantIDBytes)

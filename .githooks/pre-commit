@@ -9,7 +9,7 @@ cd "$repo_root"
 fail=0
 
 if ! reason=$(scripts/check-staged-secrets.sh); then
-  echo "pre-commit: BLOCKED — $reason" >&2
+  echo "pre-commit: BLOCKED: $reason" >&2
   fail=1
 fi
 
@@ -19,7 +19,7 @@ if command -v go >/dev/null 2>&1; then
   if [[ -n "$staged_go_files" ]]; then
     unformatted=$(gofmt -l $staged_go_files 2>/dev/null || true)
     if [[ -n "$unformatted" ]]; then
-      echo "pre-commit: BLOCKED — not gofmt-clean: $unformatted" >&2
+      echo "pre-commit: BLOCKED: not gofmt-clean: $unformatted" >&2
       echo "pre-commit: run: gofmt -w $unformatted" >&2
       fail=1
     fi
@@ -27,25 +27,25 @@ if command -v go >/dev/null 2>&1; then
     if command -v goimports >/dev/null 2>&1; then
       unimported=$(goimports -l $staged_go_files 2>/dev/null || true)
       if [[ -n "$unimported" ]]; then
-        echo "pre-commit: BLOCKED — needs goimports: $unimported" >&2
+        echo "pre-commit: BLOCKED: needs goimports: $unimported" >&2
         fail=1
       fi
     fi
 
     if ! go vet ./... 2>&1; then
-      echo "pre-commit: BLOCKED — go vet failed" >&2
+      echo "pre-commit: BLOCKED: go vet failed" >&2
       fail=1
     fi
 
     # via with-env.sh, or the store integration tests skip and report green.
-    # -p 1: both packages share the users table — see the Makefile.
+    # -p 1: both packages share the users table; see the Makefile.
     if ! scripts/with-env.sh go test -p 1 ./... 2>&1; then
-      echo "pre-commit: BLOCKED — go test failed" >&2
+      echo "pre-commit: BLOCKED: go test failed" >&2
       fail=1
     fi
   fi
 else
-  echo "pre-commit: go not on PATH — skipping gofmt/vet/test" >&2
+  echo "pre-commit: go not on PATH, skipping gofmt/vet/test" >&2
 fi
 
 if [[ "$fail" -ne 0 ]]; then

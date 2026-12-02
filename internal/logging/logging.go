@@ -1,7 +1,7 @@
 // Package logging configures the process logger: structured JSON with RFC 3339
 // timestamps, written to stdout and to a dated file.
 //
-// These are operational logs — startup, errors, and optionally the requests
+// These are operational logs: startup, errors, and optionally the requests
 // clients send. The audit trail is separate and lives in the audit_log table,
 // because a mutation and its record have to commit together, which a file can
 // never guarantee.
@@ -18,7 +18,7 @@ import (
 )
 
 // DefaultDir is where logs land unless LOG_DIR says otherwise. Setting LOG_DIR
-// to an empty value writes to stdout alone, which is what a container wants —
+// to an empty value writes to stdout alone, which is what a container wants:
 // the runtime collects stdout, and a file inside a container grows unbounded
 // with nothing to rotate it.
 const DefaultDir = "logs"

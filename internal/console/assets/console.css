@@ -1,8 +1,8 @@
-/* SCIMage admin console — visual design locked to the token table in
+/* SCIMage admin console: visual design locked to the token table in
    docs/IMPLEMENTATION_PLAN.md (Phase 14). Brand is dark-native (see
    docs/assets/scimage_logo.png): dark is the base palette, light is the
    override for viewers whose system prefers it. Do not re-derive these
-   values — they are the binding spec. */
+   values; they are the binding spec. */
 :root {
   --paper: #050C13;
   --surface: #0A1722;
@@ -184,7 +184,7 @@ main {
   max-width: 1600px;
   margin: 0 auto;
 }
-/* A restrained accent bloom at the top of the content — the tasteful version of
+/* A restrained accent bloom at the top of the content, the tasteful version of
    the reference's glow, sitting behind the page rather than shouting. */
 main::before {
   content: "";
@@ -195,7 +195,7 @@ main::before {
   pointer-events: none;
   background: radial-gradient(600px 260px at 26% -10%, rgba(47, 215, 196, 0.07), transparent 70%);
 }
-/* Thin diagonal-hatch strip down the far-left edge — a small craft detail. */
+/* Thin diagonal-hatch strip down the far-left edge, a small craft detail. */
 .app::before {
   content: "";
   position: fixed;

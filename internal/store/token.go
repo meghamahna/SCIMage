@@ -18,7 +18,7 @@ const tokenPrefix = "scimage_"
 
 // keyIDBytes/secretBytes are the entropy behind each half, before hex
 // encoding doubles their length. 32 bytes of secret is generous for a
-// machine-generated, high-entropy credential — the same reasoning a
+// machine-generated, high-entropy credential: the same reasoning a
 // bcrypt/scrypt KDF exists for low-entropy human passwords, which this isn't.
 const (
 	keyIDBytes  = 8
@@ -27,7 +27,7 @@ const (
 
 // Token is a row read back out. SecretHash is exposed so the caller (the
 // auth middleware) can run the constant-time compare itself, the same place
-// that decision already lives for the single-token model this replaces —
+// that decision already lives for the single-token model this replaces;
 // the store hands back data, not an authorization verdict.
 type Token struct {
 	KeyID      string
@@ -60,7 +60,7 @@ func ParseToken(raw string) (keyID, secret string, ok bool) {
 }
 
 // IssueToken generates a new keyID and secret, stores sha256(secret), and
-// returns the full plaintext token. That's the only time it exists in full —
+// returns the full plaintext token. That's the only time it exists in full:
 // the row keeps only the hash, so a database dump can't be replayed as a
 // live credential. The admin-audit entry is written in the same transaction
 // as the insert, so a token can't exist without a record of who issued it.
@@ -114,7 +114,7 @@ func (s *Store) GetTokenByKeyID(ctx context.Context, keyID string) (*Token, erro
 	return t, nil
 }
 
-// ListTokens never returns the secret — only what IssueToken already
+// ListTokens never returns the secret, only what IssueToken already
 // returned once and the metadata needed to decide whether to revoke it.
 func (s *Store) ListTokens(ctx context.Context, tenantID string) ([]Token, error) {
 	const q = `SELECT key_id, tenant_id, secret_hash, label, created_at, created_by, last_used_at, expires_at, revoked_at

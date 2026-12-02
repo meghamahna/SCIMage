@@ -104,7 +104,7 @@ func TestNarrativeCache(t *testing.T) {
 }
 
 // narrativeKey must not let a tenant id and a window run together into the same
-// string as a different pair — the separator is what guarantees that.
+// string as a different pair; the separator is what guarantees that.
 func TestNarrativeKeyNoCollision(t *testing.T) {
 	if narrativeKey("ab", "c") == narrativeKey("a", "bc") {
 		t.Error("distinct tenant+window pairs produced the same cache key")

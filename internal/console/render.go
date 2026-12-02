@@ -29,7 +29,7 @@ type pageView struct {
 }
 
 // render executes the named page template into the shared layout. It's a
-// two-pass render — page into a buffer, then the buffer into the layout — so
+// two-pass render (page into a buffer, then the buffer into the layout), so
 // each page can define its own top-level template without the name collisions
 // a single shared "content" block would cause.
 //

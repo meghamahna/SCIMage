@@ -11,14 +11,14 @@ import (
 )
 
 // consoleTokenPrefix is deliberately distinct from tokenPrefix so a leaked
-// console credential is recognisable on sight — by a human and by secret
-// scanning — and never confusable with a tenant-scoped SCIM token. The two
+// console credential is recognisable on sight (by a human and by secret
+// scanning) and never confusable with a tenant-scoped SCIM token. The two
 // live in different tables and authenticate on different listeners; the
 // prefix keeps that separation legible in a log or a paste.
 const consoleTokenPrefix = "scimage_console_"
 
 // ConsoleToken is a row read back out. Like Token, SecretHash is exposed so
-// the console's auth middleware runs the constant-time compare itself — the
+// the console's auth middleware runs the constant-time compare itself; the
 // store hands back data, not a verdict. There is no TenantID: a console
 // credential authenticates the operator, who works across every tenant.
 type ConsoleToken struct {
@@ -102,7 +102,7 @@ func (s *Store) GetConsoleTokenByKeyID(ctx context.Context, keyID string) (*Cons
 	return t, nil
 }
 
-// ListConsoleTokens never returns the secret — only what IssueConsoleToken
+// ListConsoleTokens never returns the secret, only what IssueConsoleToken
 // already returned once and the metadata needed to decide whether to revoke.
 func (s *Store) ListConsoleTokens(ctx context.Context) ([]ConsoleToken, error) {
 	const q = `SELECT key_id, secret_hash, label, created_at, created_by, last_used_at, expires_at, revoked_at

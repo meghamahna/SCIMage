@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Pure env-parsing helpers, no database needed — these run even without
+// Pure env-parsing helpers, no database needed, so these run even without
 // `make test`'s Postgres.
 
 func TestEnvMaxConns(t *testing.T) {

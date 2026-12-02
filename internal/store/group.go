@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Members is the group's own member ids, in the order they were added —
+// Members is the group's own member ids, in the order they were added;
 // there is no attribute on User to soft-delete, so unlike users a group has
 // no analogous nullable-optional shape here beyond ExternalID.
 type Group struct {
@@ -26,7 +26,7 @@ type Group struct {
 }
 
 // Order must match scanGroup. Membership lives in group_members and is
-// fetched separately — see fetchMembers and attachMembers — since it can't
+// fetched separately (see fetchMembers and attachMembers), since it can't
 // be expressed as a fixed column list.
 const groupColumns = `id, external_id, display_name, created_at, updated_at`
 
@@ -451,7 +451,7 @@ func (s *Store) replaceGroupTx(ctx context.Context, tx pgx.Tx, tenantID string, 
 // no active attribute to soft-delete into, so removing one really removes
 // the row (group_members cascades). The before-image is still captured
 // inside the transaction, so the audit entry keeps a full record of what
-// existed. Unlike DeactivateUser, this is not idempotent — a second delete
+// existed. Unlike DeactivateUser, this is not idempotent: a second delete
 // of the same id is ErrGroupNotFound, because there is no longer a row to
 // re-delete.
 func (s *Store) DeleteGroup(ctx context.Context, tenantID, id string, rec AuditRecord) (*Group, error) {
@@ -488,7 +488,7 @@ func (s *Store) DeleteGroup(ctx context.Context, tenantID, id string, rec AuditR
 }
 
 // isInvalidArrayElement reports a 22P02 raised while binding a uuid[]
-// parameter — a member id that isn't a well-formed UUID, the array
+// parameter: a member id that isn't a well-formed UUID, the array
 // equivalent of isMissingRow's single-id case.
 func isInvalidArrayElement(err error) bool {
 	var pgErr *pgconn.PgError

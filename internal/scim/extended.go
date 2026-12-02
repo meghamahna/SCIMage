@@ -9,8 +9,8 @@ import (
 )
 
 // Extensible attributes: a tenant can register extra top-level SCIM
-// attribute names — known ones this server doesn't model as typed columns, or
-// fully custom fields — and have them captured into a JSONB blob and merged
+// attribute names (known ones this server doesn't model as typed columns, or
+// fully custom fields) and have them captured into a JSONB blob and merged
 // back on reads, rather than dropped. The feature is inert unless the
 // SCIM_EXTENDED_ATTRIBUTES flag is set and the tenant has registered a name.
 
@@ -70,7 +70,7 @@ func captureExtended(body map[string]json.RawMessage, registered map[string]stri
 // back in at the top level. A core attribute always wins over a same-named
 // extended key, so an extended value can never shadow id/userName/meta. An
 // extension-URN key present in the blob is added to the schemas array, as
-// RFC 7644 requires. With no extended attributes — the default — it returns
+// RFC 7644 requires. With no extended attributes (the default) it returns
 // the plain typed encoding untouched, so the common path pays nothing.
 func shapeUser(u User, extended json.RawMessage) json.RawMessage {
 	b, err := json.Marshal(u)
@@ -112,7 +112,7 @@ func shapeUser(u User, extended json.RawMessage) json.RawMessage {
 }
 
 // addSchemaURN appends an extension URN to the response schemas array if it
-// isn't already there — SCIM requires a present extension to be declared in
+// isn't already there; SCIM requires a present extension to be declared in
 // schemas.
 func addSchemaURN(core map[string]json.RawMessage, urn string) {
 	var schemas []string
@@ -139,8 +139,8 @@ type extendedOp struct {
 
 // splitExtendedOps separates PATCH operations that target a registered
 // extended attribute from those that hit the core typed schema. The core ops
-// are returned as a PatchOp to feed applyPatch unchanged — so an unregistered,
-// non-core path still yields invalidPath — and the extended ops are applied to
+// are returned as a PatchOp to feed applyPatch unchanged (so an unregistered,
+// non-core path still yields invalidPath), and the extended ops are applied to
 // the JSONB blob separately. A pathless value object is split key-by-key, so a
 // single operation can update both core and extended attributes at once.
 func splitExtendedOps(patch PatchOp, registered map[string]string) (PatchOp, []extendedOp, error) {

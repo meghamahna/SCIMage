@@ -13,7 +13,7 @@ import (
 // caller passed the wrong id.
 //
 // Two obligations the compiler can't enforce. An implementation must write the
-// audit entry in the same transaction as the change — which is why AuditRecord
+// audit entry in the same transaction as the change, which is why AuditRecord
 // is a parameter here rather than something the handler records afterwards.
 // And a nil error must come with a non-nil result: the handler dereferences
 // what it gets back without checking, which is free against a concrete store
@@ -39,8 +39,8 @@ type UserStore interface {
 
 var _ UserStore = (*store.Store)(nil)
 
-// TokenStore is the lookup the auth middleware needs. It hands back data —
-// including the stored hash — rather than a verdict: the constant-time
+// TokenStore is the lookup the auth middleware needs. It hands back data
+// (including the stored hash) rather than a verdict: the constant-time
 // compare and the tenant check stay in auth.go, the same place that logic
 // already lived for the single-token model this replaces.
 type TokenStore interface {

@@ -3,7 +3,7 @@
 // an LLM to narrate them into a plain-English briefing.
 //
 // It is advisory only. Nothing it produces is written back to the store or
-// consulted by the auth path — the summary is printed for a human, who decides
+// consulted by the auth path: the summary is printed for a human, who decides
 // what, if anything, to do about it.
 package main
 

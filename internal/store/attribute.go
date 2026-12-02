@@ -33,7 +33,7 @@ var reservedAttributes = map[string]bool{
 }
 
 // RegisterAttribute adds a name to the tenant's registry, writing an
-// admin_audit_log row in the same transaction — the same discipline tenant
+// admin_audit_log row in the same transaction: the same discipline tenant
 // and token mutations use, so an attribute can't be registered without a
 // record of who did it. An empty type defaults to "string".
 func (s *Store) RegisterAttribute(ctx context.Context, tenantID, name, typ, actor string) (*TenantAttribute, error) {
@@ -75,7 +75,7 @@ func (s *Store) RegisterAttribute(ctx context.Context, tenantID, name, typ, acto
 
 // UnregisterAttribute removes a name from the registry so the server stops
 // capturing it and stops advertising it. It deliberately does not touch the
-// values already stored in any user's extended_attributes — unregistering is
+// values already stored in any user's extended_attributes: unregistering is
 // about future captures, not a destructive edit of existing rows; a stored
 // value simply stops being re-captured the next time that user is written.
 func (s *Store) UnregisterAttribute(ctx context.Context, tenantID, name, actor string) error {

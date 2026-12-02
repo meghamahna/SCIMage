@@ -15,7 +15,7 @@ import (
 )
 
 // identity is who a request authenticated as, once requireToken accepts it.
-// KeyID is safe to log — it isn't secret, the same reasoning that makes a
+// KeyID is safe to log: it isn't secret, the same reasoning that makes a
 // username safe to log while a password isn't.
 type identity struct {
 	TenantID string
@@ -33,14 +33,14 @@ func identityFromContext(ctx context.Context) identity {
 // tokens rather than one process-wide secret: there is no longer one token
 // to compare against, since every tenant issues and rotates its own.
 //
-// Every rejection reason — no such key, revoked, expired, wrong secret, right
-// secret but wrong tenant — answers with the same generic 401. Distinguishing
+// Every rejection reason (no such key, revoked, expired, wrong secret, right
+// secret but wrong tenant) answers with the same generic 401. Distinguishing
 // them in the response would let a caller probe which tenants or key ids
 // exist, the same fail-closed, uniform-rejection reasoning the single-token
 // version already used.
 //
 // requireToken rejects every request that doesn't carry a usable token,
-// including ones for paths that don't exist — a 404 before authentication
+// including ones for paths that don't exist: a 404 before authentication
 // would tell an unauthenticated caller which resources are real.
 func requireToken(tokens TokenStore) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -92,7 +92,7 @@ const (
 //
 // The verification order matters: cheap, non-secret checks (does the key
 // exist, is it revoked or expired) run before the constant-time comparison,
-// and the comparison runs before the tenant match — a caller can't learn
+// and the comparison runs before the tenant match. A caller can't learn
 // which check failed, but the order still keeps the one check that touches
 // secret material minimal and last among the lookups.
 func authenticate(r *http.Request, tokens TokenStore) (id identity, keyID, failure string) {
@@ -137,14 +137,14 @@ func authenticate(r *http.Request, tokens TokenStore) (id identity, keyID, failu
 }
 
 // tenantIDFromPath pulls {tenantID} out of /scim/v2/{tenantID}/... directly,
-// rather than through the mux's own path-value matching — see the comment in
+// rather than through the mux's own path-value matching; see the comment in
 // authenticate for why. An unmatched or malformed path yields "", which
 // can't equal any real tenant, so it fails the same way a wrong one would.
 //
 // It has to agree with what the mux will later put in r.PathValue("tenantID")
 // for the same request, or a caller could get authenticated as one tenant and
 // routed as another. net/http's mux matches on the escaped path and unescapes
-// one segment at a time — %2f inside a segment is not a separator — so this
+// one segment at a time (%2f inside a segment is not a separator), so this
 // parses EscapedPath and unescapes only the tenant segment, the same order,
 // rather than unescaping the whole path first and then splitting it.
 func tenantIDFromPath(escapedPath string) string {

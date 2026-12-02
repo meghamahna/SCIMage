@@ -350,7 +350,7 @@ func (srv *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 
 func (srv *Server) handleAdminAudit(w http.ResponseWriter, r *http.Request) {
 	// Empty tenant lists across every tenant and the system-scope
-	// (NULL-tenant) console actions too — the operator's whole-deployment view.
+	// (NULL-tenant) console actions too: the operator's whole-deployment view.
 	entries, err := srv.store.ListAdminAuditEntries(r.Context(), "", auditListLimit)
 	if err != nil {
 		srv.serverError(w, r, err)
@@ -384,7 +384,7 @@ type webhookData struct {
 
 // handleWebhooks shows change-event delivery: the configured endpoint
 // (secret-free), queue health, and any parked deliveries. The endpoint itself
-// is configured through SCIM_WEBHOOK_* at startup, not here — the only mutation
+// is configured through SCIM_WEBHOOK_* at startup, not here; the only mutation
 // on this page is replaying a parked delivery (handleReplayDeadLetter).
 func (srv *Server) handleWebhooks(w http.ResponseWriter, r *http.Request) {
 	srv.showWebhooks(w, r, http.StatusOK, "")
@@ -424,7 +424,7 @@ func (srv *Server) showWebhooks(w http.ResponseWriter, r *http.Request, status i
 // transaction, attributed to this console credential.
 //
 // It answers JSON when the caller asks for it (the Webhooks page's Replay
-// button, which then polls delivery-status), and otherwise redirects — so the
+// button, which then polls delivery-status), and otherwise redirects, so the
 // same route works with JavaScript off.
 func (srv *Server) handleReplayDeadLetter(w http.ResponseWriter, r *http.Request) {
 	if !srv.checkCSRF(w, r) {
@@ -474,7 +474,7 @@ func (srv *Server) handleReplayDeadLetter(w http.ResponseWriter, r *http.Request
 				writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "no longer parked"})
 				return
 			}
-			srv.showWebhooks(w, r, http.StatusNotFound, "That delivery is no longer parked — it may already have been replayed.")
+			srv.showWebhooks(w, r, http.StatusNotFound, "That delivery is no longer parked. It may already have been replayed.")
 			return
 		}
 		if wantsJSON {
@@ -557,7 +557,7 @@ type ariaData struct {
 
 // deltaView is a window-over-window change badge: a color class and a short
 // label like "+12% ↑". It is only ever built from real counts of two adjacent
-// windows — never a fabricated trend.
+// windows, never a fabricated trend.
 type deltaView struct {
 	Class string
 	Label string
@@ -691,7 +691,7 @@ func (srv *Server) attachARIADeltas(ctx context.Context, in ariaInputs, data *ar
 }
 
 // renderARIABrief renders just the AI-briefing block, for the fetch that the
-// Generate/Refresh button makes — so the briefing updates in place and the URL
+// Generate/Refresh button makes, so the briefing updates in place and the URL
 // stays on /console/aria instead of navigating to /aria/narrate. It's buffered
 // so a template error is a clean 500, not a half-written fragment.
 func (srv *Server) renderARIABrief(w http.ResponseWriter, r *http.Request, in ariaInputs, narrativeErr string) {
@@ -887,7 +887,7 @@ func (srv *Server) checkCSRF(w http.ResponseWriter, r *http.Request) bool {
 	}
 	if !srv.csrf.valid(r.PostFormValue("csrf"), keyID, time.Now()) {
 		slog.Warn("console csrf refused", "check", "token", "key_id", keyID, "path", r.URL.Path)
-		http.Error(w, "invalid or expired form token — reload the page and try again", http.StatusForbidden)
+		http.Error(w, "invalid or expired form token: reload the page and try again", http.StatusForbidden)
 		return false
 	}
 	return true

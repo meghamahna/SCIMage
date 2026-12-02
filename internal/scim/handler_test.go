@@ -34,7 +34,7 @@ var (
 	skipReason  string
 
 	// testTenantID/testToken authenticate every request the suite sends. One
-	// tenant for the whole file — the point of the isolation tests elsewhere is
+	// tenant for the whole file: the point of the isolation tests elsewhere is
 	// that two tenants can't see each other's data, not that every test needs
 	// its own.
 	testTenantID string
@@ -65,7 +65,7 @@ func TestMain(m *testing.M) {
 
 	// A fixed literal name would collide with itself on a second run whose
 	// process never reached the cleanup below (killed, crashed, or any
-	// early os.Exit above) — tenant names are unique now, so the leftover
+	// early os.Exit above). Tenant names are unique now, so the leftover
 	// row would block every run after that one, permanently. Unique per
 	// run is the same reasoning newTestTenant uses in internal/store.
 	tenantName := fmt.Sprintf("handler-test-tenant-%d", time.Now().UnixNano())
@@ -115,7 +115,7 @@ func requireDB(t *testing.T) {
 	t.Helper()
 
 	if skipReason != "" {
-		t.Skipf("no database configured — run `make test` (%s)", skipReason)
+		t.Skipf("no database configured; run `make test` (%s)", skipReason)
 	}
 }
 
@@ -171,7 +171,7 @@ func hardDelete(t *testing.T, id string) {
 
 // firstUserIDs reads the first n users straight from the database, in the order
 // the store lists them. Pagination assertions need an oracle that doesn't go
-// through the arithmetic under test — comparing one paged call against another
+// through the arithmetic under test; comparing one paged call against another
 // hides an off-by-one, since both shift together.
 func firstUserIDs(t *testing.T, n int) []string {
 	t.Helper()
@@ -255,7 +255,7 @@ func TestCreateUser(t *testing.T) {
 			t.Fatalf("meta = %+v, want resourceType User", out.Meta)
 		}
 		if loc := rr.Header().Get("Location"); loc == "" || loc != out.Meta.Location {
-			t.Errorf("Location = %q, meta.location = %q — want both set and equal", loc, out.Meta.Location)
+			t.Errorf("Location = %q, meta.location = %q; want both set and equal", loc, out.Meta.Location)
 		}
 		if !strings.HasSuffix(out.Meta.Location, "/Users/"+out.ID) {
 			t.Errorf("meta.location = %q, want it to end in /Users/%s", out.Meta.Location, out.ID)
@@ -620,7 +620,7 @@ func TestDeleteUser(t *testing.T) {
 
 		rr = do(t, http.MethodGet, "/Users/"+created.ID, nil)
 		if rr.Code != http.StatusOK {
-			t.Fatalf("GET after delete = %d, want 200 — the row must survive: %s", rr.Code, rr.Body)
+			t.Fatalf("GET after delete = %d, want 200; the row must survive: %s", rr.Code, rr.Body)
 		}
 
 		got := decodeBody[User](t, rr)

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// The mutating calls. Reads are not audited — they would bury the changes.
+// The mutating calls. Reads are not audited; they would bury the changes.
 // ActionDelete is distinct from ActionDeactivate: a group has no `active`
 // attribute to deactivate into, so removing one is a real deletion.
 const (
@@ -40,7 +40,7 @@ const (
 
 // AuditRecord is the part of an entry the store can't know: who is calling.
 // ActorToken identifies the caller's issued token (its key id, never the
-// secret) and TenantID is that token's resolved tenant — both come from the
+// secret) and TenantID is that token's resolved tenant. Both come from the
 // auth middleware, not from the mutation's own arguments, so the audit trail
 // always names the caller that authenticated even if it ever disagreed with
 // a query's own tenantID parameter.
@@ -69,8 +69,8 @@ type AuditEntry struct {
 	After        json.RawMessage
 }
 
-// querier is satisfied by both *pgxpool.Pool and pgx.Tx, so an entry — or a
-// group's membership — can be read or written inside a mutation's
+// querier is satisfied by both *pgxpool.Pool and pgx.Tx, so an entry (or a
+// group's membership) can be read or written inside a mutation's
 // transaction or on its own.
 type querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
@@ -108,7 +108,7 @@ func insertAudit(ctx context.Context, q querier, rec AuditRecord, resourceType, 
 const refusalAuditTimeout = 5 * time.Second
 
 // RecordRefusal records a mutation that didn't happen. It runs outside any
-// transaction because there is nothing to be atomic with — no row changed.
+// transaction because there is nothing to be atomic with: no row changed.
 // The insert ignores ctx's cancellation, so a client hanging up on its refusal
 // can't drop the row. A failure here can't roll anything back, so it is logged
 // and swallowed.

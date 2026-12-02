@@ -28,7 +28,7 @@ type User struct {
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
 
-	// ExtendedAttributes is the raw JSONB blob of registered extra attributes —
+	// ExtendedAttributes is the raw JSONB blob of registered extra attributes:
 	// extra top-level SCIM keys a tenant opted into rather than the server
 	// modelling them as typed columns. json.RawMessage so it rides
 	// the audit before/after images as raw JSON rather than base64, and is
@@ -150,7 +150,7 @@ func scanChange(row pgx.Row) (*Change, error) {
 
 // CreateUser returns the stored row, so the caller gets the server-assigned id
 // and timestamps. The clash is case-insensitive: RFC 7643 makes userName
-// caseExact=false, so "bjensen" and "BJensen" are the same identity — within
+// caseExact=false, so "bjensen" and "BJensen" are the same identity, within
 // one tenant; two tenants can each provision their own "bjensen".
 func (s *Store) CreateUser(ctx context.Context, tenantID string, u *User, rec AuditRecord) (*User, error) {
 	const q = `INSERT INTO users (tenant_id, user_name, external_id, given_name, family_name, email, active, extended_attributes)
@@ -192,8 +192,8 @@ func (s *Store) CreateUser(ctx context.Context, tenantID string, u *User, rec Au
 }
 
 // GetUser is scoped by tenant as well as id, so a token from one tenant
-// naming another tenant's real user id gets the same 404 as a made-up one —
-// isolation holds even when the caller already knows a valid UUID.
+// naming another tenant's real user id gets the same 404 as a made-up one,
+// so isolation holds even when the caller already knows a valid UUID.
 func (s *Store) GetUser(ctx context.Context, tenantID, id string) (*User, error) {
 	const q = `SELECT ` + userColumns + ` FROM users WHERE tenant_id = $1 AND id = $2`
 
@@ -212,7 +212,8 @@ func (s *Store) GetUser(ctx context.Context, tenantID, id string) (*User, error)
 // The count is a separate query, not a count(*) OVER () window: a window
 // returns nothing once the offset passes the end of the table, reporting 0 for
 // a page a client can legitimately ask for. The two aren't in a transaction, so
-// a concurrent insert can land between them — not worth repeatable-read here.
+// a concurrent insert can land between them, but that's not worth
+// repeatable-read here.
 //
 // created_at ties are broken by id, since a bulk insert shares one now() and
 // paging would otherwise skip or repeat rows. Inactive users are included:
@@ -429,7 +430,7 @@ func (s *Store) DeactivateUser(ctx context.Context, tenantID, id string, rec Aud
 }
 
 // 22P02 is invalid_text_representation. id is the only non-text parameter these
-// queries bind, so it can only be a junk uuid — a 404 to a client, not a 500.
+// queries bind, so it can only be a junk uuid: a 404 to a client, not a 500.
 func isMissingRow(err error) bool {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true
@@ -444,7 +445,7 @@ func isUniqueViolation(err error) bool {
 
 // jsonbParam binds a JSONB column parameter. An empty blob becomes SQL NULL;
 // otherwise the raw JSON is sent as a string, which Postgres parses into the
-// jsonb column — sending the []byte directly would be bound as bytea and
+// jsonb column; sending the []byte directly would be bound as bytea and
 // rejected.
 func jsonbParam(raw json.RawMessage) any {
 	if len(raw) == 0 {

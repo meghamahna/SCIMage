@@ -200,7 +200,7 @@ func TestTenantIDFromPath(t *testing.T) {
 		{"/", ""},
 		// A %2f inside the tenant segment is not a path separator to the mux
 		// (net/http unescapes one segment at a time), so it has to come out
-		// unescaped here too — matching what r.PathValue("tenantID") would
+		// unescaped here too, matching what r.PathValue("tenantID") would
 		// return for the same request, not truncating early.
 		{"/scim/v2/tenant_abc%2Fx/Users", "tenant_abc/x"},
 		{"/scim/v2/tenant_abc%2Fx", "tenant_abc/x"},

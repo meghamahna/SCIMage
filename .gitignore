@@ -1,4 +1,4 @@
-# Secrets — never commit. See CLAUDE.md: all secrets come from the environment at runtime.
+# Secrets: never commit. CLAUDE.md requires all secrets to come from the environment at runtime.
 .env
 .env.*
 !.env.example
@@ -24,11 +24,11 @@ coverage.out
 go.work
 go.work.sum
 
-# Logs — request logging records user attributes, so these never get committed
+# Logs: request logging records user attributes, so these never get committed
 /logs/
 *.log
 
-# Design mockups — working references for in-progress phases, not shipped artifacts
+# Design mockups: working references for in-progress phases, not shipped artifacts
 /docs/mockups/
 
 # Editor / OS
@@ -36,7 +36,7 @@ go.work.sum
 .vscode/
 .idea/
 
-# Personal Claude Code overrides — never shared
+# Personal Claude Code overrides: never shared
 .claude/settings.local.json
 
 # harness:start

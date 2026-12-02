@@ -10,7 +10,7 @@ import (
 // attribute names a tenant has opted into capturing. Only the write,
 // PATCH and discovery paths consult it; plain reads merge whatever is already
 // stored, so a GET never depends on the registry. It may be nil when the
-// feature is disabled — nothing calls it in that case.
+// feature is disabled; nothing calls it in that case.
 type AttributeStore interface {
 	ListAttributes(ctx context.Context, tenantID string) ([]store.TenantAttribute, error)
 }

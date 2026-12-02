@@ -66,7 +66,7 @@ func mac(secret, stamp string, deliveryID int64, event string, body []byte) []by
 }
 
 // Verify is the receiving half, exported so a Go application consuming these
-// webhooks doesn't have to reimplement the scheme — and so the round trip is
+// webhooks doesn't have to reimplement the scheme, and so the round trip is
 // covered by this package's own tests rather than only asserted.
 //
 // deliveryID and event are the values from DeliveryHeader and EventHeader; a

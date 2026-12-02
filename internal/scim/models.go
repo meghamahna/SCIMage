@@ -99,7 +99,7 @@ type Group struct {
 // Display is accepted on input (RFC 7643 allows it) but never populated on
 // output: populating it would mean a join back to Users on every member of
 // every read, and nothing in this server's interop testing has needed it.
-// It's left out of the /Schemas declaration for that reason — see
+// It's left out of the /Schemas declaration for that reason; see
 // groupResourceSchema.
 type Member struct {
 	Value   string `json:"value"`

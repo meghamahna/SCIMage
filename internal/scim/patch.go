@@ -64,7 +64,7 @@ func applyPatch(current User, patch PatchOp) (User, error) {
 }
 
 // applyValue handles add and replace, which differ only for multi-valued
-// attributes — and this schema holds one email, so they coincide.
+// attributes, and this schema holds one email, so they coincide.
 func applyValue(u User, op Operation) (User, error) {
 	// A pathless operation carries an object of attributes to apply.
 	if strings.TrimSpace(op.Path) == "" {
@@ -128,7 +128,7 @@ func setPath(u User, path string, raw json.RawMessage) (User, error) {
 }
 
 // setEmail accepts the address as a bare string, as one object, or as an array
-// of them — clients send all three depending on the path form used.
+// of them; clients send all three depending on the path form used.
 func setEmail(u User, raw json.RawMessage, path string) (User, error) {
 	var value string
 	if err := json.Unmarshal(raw, &value); err == nil {
@@ -196,10 +196,10 @@ var membersPath = regexp.MustCompile(`^members(\[[^\]]*\])?$`)
 
 // (?i) rather than lowercasing the input: the captured group is a member id,
 // and a case-sensitive external identifier there must survive extraction
-// unchanged — only the members/value/eq keywords are case-insensitive.
+// unchanged; only the members/value/eq keywords are case-insensitive.
 var memberFilterValue = regexp.MustCompile(`(?i)^members\[\s*value\s+eq\s+"?([^"\]]*)"?\s*\]$`)
 
-// applyGroupPatch mirrors applyPatch, but members is genuinely multi-valued —
+// applyGroupPatch mirrors applyPatch, but members is genuinely multi-valued:
 // unlike User's single-valued attributes, add and replace differ (append vs.
 // overwrite), so the op threads down as isAdd rather than being folded away.
 func applyGroupPatch(current Group, patch PatchOp) (Group, error) {
@@ -265,7 +265,7 @@ func setGroupPath(g Group, members *memberList, path string, raw json.RawMessage
 }
 
 // setMembers accepts a single member object, a bare id string, or an array of
-// either — clients send all these shapes depending on the path form used.
+// either; clients send all these shapes depending on the path form used.
 // Adding dedupes against the existing set rather than erroring on a repeat,
 // since a re-push of the same membership is a common, harmless IdP retry.
 func setMembers(members *memberList, raw json.RawMessage, isAdd bool) error {
@@ -294,7 +294,7 @@ func toMembers(values []string) []Member {
 }
 
 // decodeMemberValues accepts a bare id string, one member object, or an
-// array of member objects — the shapes a PATCH value takes depending on
+// array of member objects: the shapes a PATCH value takes depending on
 // whether the client sent a filtered single-member path or a whole array.
 func decodeMemberValues(raw json.RawMessage) ([]string, error) {
 	var one Member
@@ -321,7 +321,7 @@ func decodeMemberValues(raw json.RawMessage) ([]string, error) {
 	return nil, fmt.Errorf("members: expected a member value or an array of them")
 }
 
-// trimmed, not lowered, is what a member id is extracted from below — a
+// trimmed, not lowered, is what a member id is extracted from below: a
 // case-sensitive external identifier has to survive unchanged even though
 // the path keywords around it are matched case-insensitively.
 func clearGroupPath(g Group, members *memberList, path string) (Group, error) {

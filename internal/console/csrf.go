@@ -17,7 +17,7 @@ import (
 
 // csrfWindow is how long a rendered form stays submittable. A stale token is
 // rejected, so an operator who leaves a tab open past this reloads before the
-// form works again — an acceptable trade for keeping the scheme sessionless.
+// form works again, an acceptable trade for keeping the scheme sessionless.
 const csrfWindow = time.Hour
 
 // csrfGuard issues and verifies stateless CSRF tokens. Browsers re-send HTTP

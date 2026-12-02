@@ -17,7 +17,7 @@ import (
 //
 // That distinction is load-bearing rather than tidy. Providers deprovision with
 // PATCH active:false far more often than with DELETE, and that PATCH is applied
-// through the same full-replace path as a PUT — so naming events after the call
+// through the same full-replace path as a PUT, so naming events after the call
 // would emit user.replaced for the one change a receiver most needs to act on,
 // and a consumer subscribed to deactivations would miss every real
 // deprovisioning.
@@ -28,7 +28,7 @@ const (
 )
 
 // Group events. A membership PATCH rides on EventGroupReplaced the same way
-// PATCH active:false rides on EventUserReplaced/EventUserDeactivated above —
+// PATCH active:false rides on EventUserReplaced/EventUserDeactivated above:
 // PatchGroup writes the patched group as a full replace, so there is no
 // separate membership-change event to classify.
 const (
@@ -43,8 +43,8 @@ const (
 // It is the active transition that makes a deactivation, not the resulting
 // state: a replace that only changes the email of an already-inactive user is
 // not a deprovisioning. So a repeat PATCH active:false against an inactive user
-// reports user.replaced, while a repeat DELETE — which means deactivate whatever
-// the current state — still reports user.deactivated. Both are no-op changes a
+// reports user.replaced, while a repeat DELETE (which means deactivate whatever
+// the current state) still reports user.deactivated. Both are no-op changes a
 // receiver applying idempotently ignores.
 //
 // A reactivation is user.replaced with active=true in the after image. A fourth
@@ -89,7 +89,7 @@ type Delivery struct {
 // changed, not only what the row now says. Before is nil for a create.
 //
 // The user shape is the stored one, matching the audit log's before/after
-// rather than the SCIM wire format — one serialisation of a user, used in both
+// rather than the SCIM wire format: one serialisation of a user, used in both
 // places, so the two records of a change can be read side by side.
 type ChangeEvent struct {
 	Type       string    `json:"type"`
@@ -145,14 +145,14 @@ type GroupChangeEvent struct {
 
 // enqueueGroupChange mirrors enqueueChange: queued in the mutation's own
 // transaction, at-least-once, not deduplicated here for the same reason a
-// retried user mutation isn't — the audit log already recorded a real call.
+// retried user mutation isn't: the audit log already recorded a real call.
 func (s *Store) enqueueGroupChange(ctx context.Context, q querier, tenantID, eventType, targetID string, before, after *Group) error {
 	if !s.changeEvents {
 		return nil
 	}
 
 	// A delete has no after-image to take a timestamp from, so it falls back
-	// to the process clock — there is no committed row left to read one from.
+	// to the process clock; there is no committed row left to read one from.
 	occurred := time.Now()
 	if after != nil {
 		occurred = after.UpdatedAt
@@ -245,7 +245,7 @@ func (s *Store) RescheduleDelivery(ctx context.Context, id int64, cause string, 
 
 // DeadLetterDelivery parks a delivery that is not worth retrying. The row stays
 // with its payload and its last error, so a human can see what failed and
-// replay it once the receiver is fixed — dropping it would make an
+// replay it once the receiver is fixed. Dropping it would make an
 // undeliverable change indistinguishable from one that never happened.
 func (s *Store) DeadLetterDelivery(ctx context.Context, id int64, cause string) error {
 	const q = `UPDATE webhook_deliveries SET status = $2, last_error = $3
@@ -275,7 +275,7 @@ func (s *Store) updateDelivery(ctx context.Context, q, op string, id int64, args
 //
 // Only delivered rows are touched. A pending row is still in flight, and a
 // dead-lettered one is kept for a human to inspect and replay once the receiver
-// is fixed — dropping either would lose a delivery the operator still needs. The
+// is fixed; dropping either would lose a delivery the operator still needs. The
 // status guard is what makes retention safe to run unattended.
 func (s *Store) PurgeDeliveredBefore(ctx context.Context, cutoff time.Time) (int64, error) {
 	const q = `DELETE FROM webhook_deliveries WHERE status = $1 AND delivered_at < $2`
@@ -318,7 +318,7 @@ func (s *Store) WebhookDeliverySummary(ctx context.Context) (WebhookSummary, err
 
 // WebhookDeliveryStatus returns one delivery's current status (pending,
 // delivered, or dead_letter), for the console to poll after a replay. A missing
-// row is ErrNotFound — a delivered row is kept until retention prunes it, so
+// row is ErrNotFound: a delivered row is kept until retention prunes it, so
 // within a poll window "not found" means an unknown id, not a delivered one.
 func (s *Store) WebhookDeliveryStatus(ctx context.Context, id int64) (string, error) {
 	const q = `SELECT status FROM webhook_deliveries WHERE id = $1`
@@ -337,8 +337,8 @@ func (s *Store) WebhookDeliveryStatus(ctx context.Context, id int64) (string, er
 // dead-lettered row back to pending, resets its attempt count so it gets a full
 // retry budget again, and makes it due now. It is guarded on status =
 // dead_letter so a delivered or in-flight row can't be disturbed, and it records
-// who replayed what in the admin audit log in the same transaction — replay is
-// an operator action worth a trail like any other mutation here.
+// who replayed what in the admin audit log in the same transaction, because
+// replay is an operator action worth a trail like any other mutation here.
 //
 // The HMAC signature is recomputed at send time, not stored, so a replayed
 // delivery, however old, still arrives with a fresh timestamp inside the

@@ -38,10 +38,11 @@ func createGroup(t *testing.T, in Group) Group {
 }
 
 // The members attribute is multi-valued, so a group with none must still
-// return `members: []` rather than dropping the key — some IdP clients (and
-// the Entra validator) choke on the absent key. And excludedAttributes=members,
-// which Okta and Entra send to skip large member lists, has to actually omit
-// it. decodeBody can't tell `[]` from absent, so these assert on the raw body.
+// return `members: []` rather than dropping the key, because some IdP
+// clients (and the Entra validator) choke on the absent key. And
+// excludedAttributes=members, which Okta and Entra send to skip large member
+// lists, has to actually omit it. decodeBody can't tell `[]` from absent, so
+// these assert on the raw body.
 func TestGroupMembersSerialization(t *testing.T) {
 	requireDB(t)
 
@@ -139,7 +140,7 @@ func TestCreateGroup(t *testing.T) {
 			t.Fatalf("meta = %+v, want resourceType Group", got.Meta)
 		}
 		if loc := rr.Header().Get("Location"); loc == "" || loc != got.Meta.Location {
-			t.Errorf("Location = %q, meta.location = %q — want both set and equal", loc, got.Meta.Location)
+			t.Errorf("Location = %q, meta.location = %q; want both set and equal", loc, got.Meta.Location)
 		}
 		if !strings.HasSuffix(got.Meta.Location, "/Groups/"+got.ID) {
 			t.Errorf("meta.location = %q, want it to end in /Groups/%s", got.Meta.Location, got.ID)
@@ -296,7 +297,7 @@ func TestReplaceGroup(t *testing.T) {
 			t.Errorf("externalId = %q, want ext-123", got.ExternalID)
 		}
 		if len(got.Members) != 1 || got.Members[0].Value != u2.ID {
-			t.Errorf("members = %+v, want just [%s] — a full replace drops the old member", got.Members, u2.ID)
+			t.Errorf("members = %+v, want just [%s]; a full replace drops the old member", got.Members, u2.ID)
 		}
 	})
 
@@ -469,7 +470,7 @@ func TestDeleteGroup(t *testing.T) {
 
 		rr = do(t, http.MethodGet, "/Groups/"+created.ID, nil)
 		if rr.Code != http.StatusNotFound {
-			t.Fatalf("GET after delete = %d, want 404 — the row should be gone: %s", rr.Code, rr.Body)
+			t.Fatalf("GET after delete = %d, want 404; the row should be gone: %s", rr.Code, rr.Body)
 		}
 	})
 

@@ -12,7 +12,7 @@ import (
 
 // send runs one request through the throttle, as the caller identified by
 // key, and reports the status. throttle reads the caller's identity from
-// context — the same context requireToken populates on a real request — so
+// context (the same context requireToken populates on a real request), so
 // the test sets it directly rather than going through auth.
 func send(t *testing.T, l *limiter, key string) int {
 	t.Helper()
@@ -31,7 +31,7 @@ func send(t *testing.T, l *limiter, key string) int {
 
 func TestLimiter(t *testing.T) {
 	// rate.Limit(0) with a burst refills nothing, so exactly burst requests get
-	// through and the next is refused — deterministic, no sleeping.
+	// through and the next is refused: deterministic, no sleeping.
 	t.Run("allows the burst then refuses", func(t *testing.T) {
 		l := newLimiter(0, 3)
 
@@ -98,7 +98,7 @@ func TestLimiter(t *testing.T) {
 			t.Fatalf("first caller again = %d, want 429", got)
 		}
 		if got := send(t, l, "tok_b"); got != http.StatusOK {
-			t.Errorf("second caller = %d, want 200 — one caller drained another's bucket", got)
+			t.Errorf("second caller = %d, want 200; one caller drained another's bucket", got)
 		}
 	})
 

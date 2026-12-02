@@ -1,7 +1,7 @@
 package scim
 
 // Audit coverage for the handlers. Entries are read back out of Postgres,
-// because the table is the record — the point of Phase 7's follow-up is that a
+// because the table is the record: the point of Phase 7's follow-up is that a
 // mutation and its entry commit together.
 
 import (
@@ -167,7 +167,7 @@ func TestAuditDeactivate(t *testing.T) {
 	}
 }
 
-// A refused mutation is the interesting one — a burst of denials is a signal,
+// A refused mutation is the interesting one: a burst of denials is a signal,
 // and it's invisible if only successes are recorded. Each refusal is recorded
 // exactly once, whether the handler or the store turned it away.
 func TestAuditRecordsRefusals(t *testing.T) {
@@ -289,7 +289,7 @@ func TestAuditIgnoresReads(t *testing.T) {
 }
 
 // testKeyID recovers the key id half of testToken, so the assertion doesn't
-// hard-code it — it's generated fresh by TestMain on every run.
+// hard-code it; it's generated fresh by TestMain on every run.
 func testKeyID(t *testing.T) string {
 	t.Helper()
 

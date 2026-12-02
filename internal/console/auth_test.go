@@ -163,7 +163,7 @@ func TestConsoleAuthRejects(t *testing.T) {
 		})
 	}
 
-	// The live, unexpired token still works — a guard against the expiry check
+	// The live, unexpired token still works: a guard against the expiry check
 	// rejecting everything.
 	t.Run("live token accepted", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/console/tenants", nil)

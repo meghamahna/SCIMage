@@ -56,7 +56,7 @@ func TestCreateGroup(t *testing.T) {
 		created := createGroup(t, s, tenantID, &Group{DisplayName: name, ExternalID: ptr("ext-1")})
 
 		if created.ID == "" {
-			t.Error("ID is empty — the database should have assigned one")
+			t.Error("ID is empty; the database should have assigned one")
 		}
 		if created.DisplayName != name {
 			t.Errorf("DisplayName = %q, want %q", created.DisplayName, name)
@@ -123,7 +123,7 @@ func TestCreateGroup(t *testing.T) {
 			t.Fatalf("error = %v, want ErrInvalidMember", err)
 		}
 
-		// The name must be free to use again — nothing should have committed.
+		// The name must be free to use again: nothing should have committed.
 		if _, err := s.CreateGroup(ctx, tenantID, &Group{DisplayName: name}, testAudit(tenantID)); err != nil {
 			t.Fatalf("CreateGroup after a rolled-back attempt: %v, want success", err)
 		}
@@ -369,7 +369,7 @@ func TestUpdateGroup(t *testing.T) {
 			t.Errorf("ExternalID = %v, want ext-2", after.ExternalID)
 		}
 		if len(after.Members) != 1 || after.Members[0] != u2.ID {
-			t.Errorf("Members = %v, want [%s] — the old member should be gone", after.Members, u2.ID)
+			t.Errorf("Members = %v, want [%s]; the old member should be gone", after.Members, u2.ID)
 		}
 		if !after.UpdatedAt.After(created.UpdatedAt) {
 			t.Errorf("UpdatedAt not advanced: %v -> %v", created.UpdatedAt, after.UpdatedAt)
@@ -422,7 +422,7 @@ func TestUpdateGroup(t *testing.T) {
 			t.Fatalf("GetGroup: %v", err)
 		}
 		if len(got.Members) != 1 || got.Members[0] != u.ID {
-			t.Errorf("Members = %v, want the original [%s] — the failed update should have rolled back", got.Members, u.ID)
+			t.Errorf("Members = %v, want the original [%s]; the failed update should have rolled back", got.Members, u.ID)
 		}
 	})
 
@@ -455,7 +455,7 @@ func TestDeleteGroup(t *testing.T) {
 		}
 
 		if _, err := s.GetGroup(ctx, tenantID, created.ID); !errors.Is(err, ErrGroupNotFound) {
-			t.Errorf("GetGroup after delete: error = %v, want ErrGroupNotFound — the row should be gone", err)
+			t.Errorf("GetGroup after delete: error = %v, want ErrGroupNotFound; the row should be gone", err)
 		}
 
 		var n int
@@ -468,7 +468,7 @@ func TestDeleteGroup(t *testing.T) {
 	})
 
 	// Unlike DeactivateUser, this is not idempotent: there is no `active`
-	// flag to leave false a second time — the row is genuinely gone.
+	// flag to leave false a second time; the row is genuinely gone.
 	t.Run("is not idempotent", func(t *testing.T) {
 		created := createGroup(t, s, tenantID, &Group{DisplayName: uniqueGroupName()})
 

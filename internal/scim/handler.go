@@ -280,7 +280,7 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request) {
 		current := fromStoreUser(existing, base)
 		patched := current
 		// Run the core PATCH when there are core ops, or when there are no
-		// extended ops either — the latter lets applyPatch report an empty
+		// extended ops either. The latter lets applyPatch report an empty
 		// Operations list, so an extended-only patch is the only case that skips it.
 		if len(coreOps.Operations) > 0 || len(extOps) == 0 {
 			p, err := applyPatch(current, coreOps)
@@ -479,7 +479,7 @@ func (h *Handler) deleteGroup(w http.ResponseWriter, r *http.Request) {
 }
 
 // membersExcluded reports whether the request asked to leave members out via
-// excludedAttributes=members — the one exclusion Okta and Entra actually send
+// excludedAttributes=members, the one exclusion Okta and Entra actually send
 // on group reads (to avoid pulling large member lists). The full
 // attributes/excludedAttributes projection grammar isn't implemented; only
 // this member-list suppression is.
@@ -533,7 +533,7 @@ func shapeGroup(g Group, includeMembers bool) json.RawMessage {
 // auditRecord is the caller's identity, resolved by requireToken and read
 // back out of the request context. The store writes the entry inside the
 // mutation's transaction, so there is no path that changes a user without
-// recording it — the same reasoning as Routes applying auth itself.
+// recording it, the same reasoning as Routes applying auth itself.
 func (h *Handler) auditRecord(r *http.Request) store.AuditRecord {
 	id := identityFromContext(r.Context())
 	return store.AuditRecord{ActorToken: id.KeyID, ActorIP: clientIP(r), TenantID: id.TenantID}
@@ -698,7 +698,7 @@ func validateGroup(g Group) string {
 }
 
 // writeGroupError maps the Group store's sentinels onto SCIM responses, the
-// same job the switch statements inline in each User handler do — pulled
+// same job the switch statements inline in each User handler do, pulled
 // into one function here since every Group handler needs the same cases
 // (ErrGroupNotFound was ErrNotFound's own error text for Users, but
 // Groups get their own sentinel so a wrapped error reads correctly in logs).

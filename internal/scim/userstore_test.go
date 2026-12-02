@@ -7,7 +7,7 @@ package scim
 // the response. A healthy database won't produce the second on demand.
 //
 // The store's own behaviour is covered against real Postgres in
-// internal/store — nothing here mocks the database.
+// internal/store; nothing here mocks the database.
 
 import (
 	"context"
@@ -29,7 +29,7 @@ import (
 const (
 	fakeTenantID = "tenant_fa4e000000000000"
 	fakeKeyID    = "fa4e00000000000a"
-	// fakePlaintext is the secret half of fakeToken, not a real credential —
+	// fakePlaintext is the secret half of fakeToken, not a real credential,
 	// named to avoid the shape a hardcoded-secret scanner looks for.
 	fakePlaintext = "fakesecret0000000000000000000000000000000000000000000000000000"
 )
@@ -42,7 +42,7 @@ func validFakeToken() *store.Token {
 }
 
 // fakeTokenStore hands back whatever it's configured with, ignoring the key
-// id it's asked to look up — tests set tok or err directly rather than
+// id it's asked to look up; tests set tok or err directly rather than
 // simulating a lookup miss.
 type fakeTokenStore struct {
 	tok *store.Token
@@ -123,7 +123,7 @@ func fakeHandler(s UserStore) http.Handler {
 	return h.Routes()
 }
 
-// request targets are relative to /Users, e.g. "/Users" or "/Users/"+id — the
+// request targets are relative to /Users, e.g. "/Users" or "/Users/"+id. The
 // tenant prefix is added here so the test table stays focused on what varies.
 func request(t *testing.T, h http.Handler, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -226,7 +226,7 @@ func TestStoreFailureIsAServerErrorWithoutTheCause(t *testing.T) {
 
 // The point of the interface: an application with its own user table can back
 // the SCIM surface without Postgres anywhere in the path. The audit record
-// still has to arrive at the store — that obligation is what the interface
+// still has to arrive at the store; that obligation is what the interface
 // carries, so it is asserted here and not only against the real store.
 func TestHandlerServesAUserStoreThatIsNotPostgres(t *testing.T) {
 	fake := &fakeStore{user: sampleStoreUser()}

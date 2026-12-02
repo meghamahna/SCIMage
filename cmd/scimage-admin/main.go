@@ -1,6 +1,6 @@
 // scimage-admin manages tenants and their issued tokens directly against
-// Postgres. It exists so the privileged surface — creating a tenant, minting
-// or revoking a credential — never has to be a network endpoint: an operator
+// Postgres. It exists so the privileged surface (creating a tenant, minting
+// or revoking a credential) never has to be a network endpoint: an operator
 // with a shell on the database host is already trusted with more than that.
 package main
 
@@ -225,7 +225,7 @@ func tokenCmd(ctx context.Context, s *store.Store, action string, args []string)
 // consoleTokenCmd mints and revokes the admin console's credential. Unlike
 // tokenCmd it takes no -tenant: a console token authenticates the operator who
 // runs SCIMage, who works across every tenant, so it belongs to none. The
-// shown-once handling is identical — the plaintext exists only in this output.
+// shown-once handling is identical: the plaintext exists only in this output.
 func consoleTokenCmd(ctx context.Context, s *store.Store, action string, args []string) error {
 	switch action {
 	case "issue":
@@ -411,8 +411,8 @@ func auditCmd(ctx context.Context, s *store.Store, action string, args []string)
 }
 
 // webhookCmd replays parked (dead-lettered) change-event deliveries. Replay is a
-// mutation — it flips a row back onto the queue and writes an admin_audit entry
-// naming who did it — so it lives here with the other privileged actions, not in
+// mutation (it flips a row back onto the queue and writes an admin_audit entry
+// naming who did it), so it lives here with the other privileged actions, not in
 // the console's read-only webhook status view.
 func webhookCmd(ctx context.Context, s *store.Store, action string, args []string) error {
 	switch action {

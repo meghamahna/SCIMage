@@ -1,7 +1,7 @@
 // Package console is the admin console: a small, loopback-by-default web UI for
-// whoever runs SCIMage. It covers the day-to-day of scimage-admin — viewing and
+// whoever runs SCIMage. It covers the day-to-day of scimage-admin (viewing and
 // mutating tenants, tokens, and attributes, reading the audit trails, ARIA's
-// read, and webhook delivery health — but only for that one operator. It is
+// read, and webhook delivery health), but only for that one operator. It is
 // deliberately not a customer-facing self-service portal: a tenant's own IT
 // staff never log in here.
 //
@@ -60,7 +60,7 @@ type Store interface {
 }
 
 // Server holds the console's dependencies. env is the label shown in the
-// sidebar badge — purely cosmetic, so an operator can tell prod from staging
+// sidebar badge, purely cosmetic, so an operator can tell prod from staging
 // at a glance.
 type Server struct {
 	store      Store
@@ -108,7 +108,7 @@ func NewServer(s Store, env string) (*Server, error) {
 }
 
 // ariaLocation resolves the timezone ARIA's business-hours check uses, from
-// ARIA_TIMEZONE, falling back to the host's local zone — the same precedence
+// ARIA_TIMEZONE, falling back to the host's local zone, the same precedence
 // the aria CLI applies, so the console and the CLI agree on what "off-hours"
 // means.
 func ariaLocation() *time.Location {

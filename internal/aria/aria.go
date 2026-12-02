@@ -128,7 +128,7 @@ type tally struct {
 
 // Detect computes the signals in entries. `now` stamps the window end;
 // `loc` is the timezone the off-hours check evaluates against. entries may be
-// in any order — Detect does not assume the store's newest-first ordering.
+// in any order: Detect does not assume the store's newest-first ordering.
 func Detect(entries []store.AuditEntry, tenantID string, since, now time.Time, loc *time.Location) Report {
 	if loc == nil {
 		loc = time.UTC

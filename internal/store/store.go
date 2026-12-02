@@ -26,7 +26,7 @@ var (
 	ErrGroupNotFound      = errors.New("group not found")
 	ErrDuplicateGroupName = errors.New("displayName already exists")
 	// ErrInvalidMember is a members reference to a user id that doesn't
-	// exist, or that belongs to another tenant — rejected rather than
+	// exist, or that belongs to another tenant, rejected rather than
 	// silently dropped, the same fail-closed reasoning every other
 	// cross-tenant check in this codebase uses.
 	ErrInvalidMember = errors.New("invalid member reference")
@@ -57,7 +57,7 @@ func WithChangeEvents() Option {
 
 // New pings the database so a bad DATABASE_URL fails at startup, not on the
 // first request. Pool size and connection lifetime stay at pgx's own defaults
-// unless DATABASE_MAX_CONNS / DATABASE_MAX_CONN_LIFETIME override them — an
+// unless DATABASE_MAX_CONNS / DATABASE_MAX_CONN_LIFETIME override them: an
 // explicit ceiling an operator can size to their Postgres instance, rather
 // than a pool that grows with whatever request volume arrives.
 func New(ctx context.Context, databaseURL string, opts ...Option) (*Store, error) {

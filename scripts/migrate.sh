@@ -4,7 +4,7 @@
 #   scripts/with-env.sh scripts/migrate.sh [args...]   (defaults to: up)
 #
 # Expects POSTGRES_* in the environment; with-env.sh is the one place .env gets
-# loaded. The DSN is assembled at runtime, never written to disk — argv is
+# loaded. The DSN is assembled at runtime, never written to disk; argv is
 # visible in `ps`, which is acceptable for a local dev database and is all
 # golang-migrate's CLI offers.
 #
@@ -20,7 +20,7 @@ service=postgres
 
 for var in POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB; do
   if [[ -z "${!var:-}" ]]; then
-    echo "migrate: $var is not set — copy .env.example to .env and fill it in" >&2
+    echo "migrate: $var is not set; copy .env.example to .env and fill it in" >&2
     exit 1
   fi
 done
@@ -49,18 +49,18 @@ wait_for_postgres() {
     fi
     sleep 1
   done
-  echo "migrate: Postgres did not become ready within 60s — check 'make logs'" >&2
+  echo "migrate: Postgres did not become ready within 60s; check 'make logs'" >&2
   return 1
 }
 
 if ! command -v docker >/dev/null 2>&1; then
-  echo "migrate: docker is required — see docs/LOCAL-DEVELOPMENT.md for prerequisites" >&2
+  echo "migrate: docker is required; see docs/LOCAL-DEVELOPMENT.md for prerequisites" >&2
   exit 1
 fi
 
 cid=$(docker compose ps -q "$service" 2>/dev/null || true)
 if [[ -z "$cid" ]]; then
-  echo "migrate: the '$service' container isn't running — run 'make up' first" >&2
+  echo "migrate: the '$service' container isn't running; run 'make up' first" >&2
   exit 1
 fi
 

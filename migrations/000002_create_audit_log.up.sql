@@ -1,7 +1,7 @@
 -- One row per mutating call, written in the same transaction as the change it
 -- describes. A user cannot be created, replaced or deactivated without its
 -- audit entry: if the entry fails to insert, the mutation rolls back with it.
--- A file could never give that guarantee — Postgres and a filesystem have no
+-- A file could never give that guarantee: Postgres and a filesystem have no
 -- shared commit.
 
 CREATE TABLE audit_log (
