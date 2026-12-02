@@ -17,7 +17,7 @@ Nodes: 63
 - **module-apidocs**: Embedded hand-written OpenAPI 3.0.3 spec and vendored Swagger UI served at /docs on the SCIM listener; a stdlib test checks $ref targets and that documented operations match the SCIM routes → `nodes/module-apidocs.md` · `internal/apidocs/embed.go:1-11`
 - **module-aria**: Audit Risk Intelligence Advisor: deterministic Go flags on audit_log activity, a partial-window marker from an uncapped count, then an optional OpenAI-compatible LLM narrates them; advisory only → `nodes/module-aria.md` · `internal/aria/aria.go:1-9`
 - **module-console**: Opt-in loopback web UI for the SCIMage operator on its own listener; reuses store calls, Host-allowlisted and token-authenticated, with security headers, a strict CSP and capped POST bodies → `nodes/module-console.md` · `internal/console/server.go:1-16`
-- **module-console-auth**: Console login is a console_tokens credential sent as Bearer or Basic; the Host check runs first, then POSTs pass an origin check and a stateless per-process HMAC form token bound to the operator's key id → `nodes/module-console-auth.md` · `internal/console/auth.go:1-126`
+- **module-console-auth**: Console login is a console_tokens credential sent as Bearer or Basic; the Host check runs first, then POSTs pass an origin check and a stateless per-process HMAC form token bound to the operator's key id → `nodes/module-console-auth.md` · `internal/console/auth.go:24-121`
 - **module-logging**: Sets the default slog JSON logger to stdout plus one dated file under LOG_DIR; the audit trail is separate → `nodes/module-logging.md` · `internal/logging/logging.go:1-74`
 - **module-scim**: SCIM 2.0 HTTP handlers, bearer auth, rate limit, filter/PATCH parsing and SCIM models for /Users and /Groups → `nodes/module-scim.md` · `internal/scim/handler.go:20-98`
 - **module-store**: internal/store owns every SQL query, pgx pool setup, tenant scoping, row locks for user and group writes, and the same-transaction audit and outbox writes → `nodes/module-store.md` · `internal/store/store.go:1-152`
@@ -29,7 +29,7 @@ Nodes: 63
 - **entrypoint-cmd-server-main**: Long-running server: wires logging, store, webhook dispatcher, SCIM and docs on SCIM_ADDR, and the optional console on CONSOLE_ADDR; signal-driven graceful shutdown → `nodes/entrypoint-cmd-server-main.md` · `cmd/server/main.go:23-23`
 
 ## APIs
-- **api-console-routes**: Read pages under GET /console/*, mutations under POST /console/* with CSRF; all but static need a console token and an allowlisted Host → `nodes/api-console-routes.md` · `internal/console/server.go:125-153`
+- **api-console-routes**: Read pages under GET /console/*, mutations under POST /console/* with CSRF; all but static need a console token and an allowlisted Host → `nodes/api-console-routes.md` · `internal/console/server.go:125-154`
 - **api-env-vars**: Catalogue of env var names grouped by purpose (database, server, console, rate limit, logging, webhooks, ARIA, tooling); names and defaults only; docs/CONFIGURATION.md is the authoritative reference → `nodes/api-env-vars.md` · `docs/CONFIGURATION.md:1-8`
 - **api-scim-errors**: Shape of SCIM error bodies, scimType values in use, and which status each failure maps to → `nodes/api-scim-errors.md` · `internal/scim/handler.go:101-131`
 - **api-scim-filter**: Only `attribute eq "value"` on userName or externalId (users) and displayName or externalId (groups); everything else is a 400 invalidFilter → `nodes/api-scim-filter.md` · `internal/scim/filter.go:11-85`
@@ -37,7 +37,7 @@ Nodes: 63
 - **api-scim-routes**: Route table for /scim/v2/{tenantID} Users, Groups and discovery, plus unauthenticated health probes and middleware order → `nodes/api-scim-routes.md` · `internal/scim/handler.go:60-98`
 
 ## Data models
-- **data-model-audit-log**: Append-only trails for every SCIM mutation and refusal, and every privileged admin action, written inside the mutating transaction → `nodes/data-model-audit-log.md` · `migrations/000002_create_audit_log.up.sql:1-28`
+- **data-model-audit-log**: Append-only trails for every SCIM mutation and refusal, and every privileged admin action from the CLI or the console, written inside the mutating transaction → `nodes/data-model-audit-log.md` · `migrations/000002_create_audit_log.up.sql:1-28`
 - **data-model-core-users-groups**: SCIM User and Group rows per tenant, with case-insensitive per-tenant uniqueness, soft-deleted users and cascading membership → `nodes/data-model-core-users-groups.md` · `migrations/000001_create_users_table.up.sql:1-19`
 - **data-model-tenants-tokens**: Tenant isolation root, hashed per-tenant bearer tokens, a system-wide console credential, and the per-tenant extra attribute registry → `nodes/data-model-tenants-tokens.md` · `migrations/000005_multi_tenancy.up.sql:1-38`
 - **data-model-webhook-outbox**: Transactional outbox of change events, with pending/delivered/dead_letter states, a claim lease and partial indexes for the dispatcher → `nodes/data-model-webhook-outbox.md` · `migrations/000004_create_webhook_deliveries.up.sql:8-42`
@@ -55,11 +55,11 @@ Nodes: 63
 ## Decisions
 - **decision-aria-advisory-only**: The LLM narrates precomputed audit signals and never detects, decides, writes or enters the auth or provisioning path; a project rule the AI must not break → `nodes/decision-aria-advisory-only.md` · `internal/aria/aria.go:1-9`
 - **decision-audit-in-transaction**: Successful user and group mutations write their audit_log row and any webhook outbox row inside the change's transaction, so a committed change always has a record; refusals are recorded best-effort after rollback (see the gotcha) → `nodes/decision-audit-in-transaction.md` · `migrations/000002_create_audit_log.up.sql:1-4`
-- **decision-console-host-allowlist**: Requests whose Host is not loopback, the CONSOLE_ADDR host or a CONSOLE_ALLOWED_HOSTS entry get 421 before auth, which blocks DNS rebinding; the port is ignored and bad entries fail startup → `nodes/decision-console-host-allowlist.md` · `internal/console/host.go:20-27`
+- **decision-console-host-allowlist**: Requests whose Host is not loopback, the CONSOLE_ADDR host or a CONSOLE_ALLOWED_HOSTS entry get 421 before auth, which blocks DNS rebinding; the port is ignored and bad entries fail startup → `nodes/decision-console-host-allowlist.md` · `internal/console/host.go:20-42`
 - **decision-console-separate-listener**: Admin console is a second http.Server, started only when CONSOLE_ADDR is set, so it never shares a socket with tenant SCIM traffic → `nodes/decision-console-separate-listener.md` · `cmd/server/main.go:54-61`
 - **decision-console-token-csrf**: No login session or cookie; each request presents a console token, and each POST passes an origin check plus a keyed HMAC form token bound to the operator's key id → `nodes/decision-console-token-csrf.md` · `internal/console/csrf.go:18-30`
-- **decision-credentials-issued-by-cli**: No network endpoint can create a SCIM token or console token; scimage-admin writes them straight to Postgres and audits the action → `nodes/decision-credentials-issued-by-cli.md` · `docs/ARCHITECTURE.md:140-152`
-- **decision-real-postgres-tests**: Store and handler integration tests hit the compose or CI Postgres; isolation comes from per-test tenants, not from mocks or serial packages → `nodes/decision-real-postgres-tests.md` · `Makefile:86-93`
+- **decision-credentials-issued-by-cli**: The SCIM listener has no credential endpoint; scimage-admin issues tenant and console tokens, the console issues tenant tokens only, and only the CLI issues console login tokens → `nodes/decision-credentials-issued-by-cli.md` · `docs/ARCHITECTURE.md:144-150`
+- **decision-real-postgres-tests**: Store and handler integration tests hit the compose or CI Postgres; isolation comes from per-test tenants, not from mocks; make test runs packages concurrently, CI and pre-commit run them serially → `nodes/decision-real-postgres-tests.md` · `Makefile:86-96`
 - **decision-request-timeout-before-auth**: The timeout sits outside auth so the token lookup (a DB call) is bounded; the per-caller limiter keys on a verified token, so pre-auth flooding is a known gap → `nodes/decision-request-timeout-before-auth.md` · `docs/ARCHITECTURE.md:33-52`
 - **decision-scim-strict-filter**: Only equality on reconciliation keys is accepted; any other filter is a 400 so a client never acts on the wrong set → `nodes/decision-scim-strict-filter.md` · `internal/scim/filter.go:11-18`
 - **decision-scim-uniform-401**: Missing, unknown, revoked, expired, wrong-secret and wrong-tenant tokens all get one generic 401 so callers cannot probe tenants or key ids; the reason is logged server-side → `nodes/decision-scim-uniform-401.md` · `internal/scim/auth.go:29-44`
@@ -67,7 +67,7 @@ Nodes: 63
 - **decision-tenant-scoping**: Tenants share the same tables; SCIM user and group reads and writes filter on tenant_id, with uniqueness enforced per tenant. Some store paths deliberately span tenants (see Exceptions) → `nodes/decision-tenant-scoping.md` · `migrations/000005_multi_tenancy.up.sql:1-13`
 - **decision-token-hashing**: The database holds a non-secret key id and sha256 of a 32-byte random secret; no KDF, because the secret is already high entropy → `nodes/decision-token-hashing.md` · `internal/store/token.go:17-30`
 - **decision-user-soft-delete**: DELETE on a user only sets active to false so history keeps the subject, while group DELETE is a real removal because the Group schema has no active attribute → `nodes/decision-user-soft-delete.md` · `docs/ARCHITECTURE.md:96-97`
-- **decision-webhook-retry-classification**: Network errors, 408, 429 and 5xx retry on doubling backoff; other 4xx dead-letter at once, and attempts are capped by SCIM_WEBHOOK_MAX_ATTEMPTS → `nodes/decision-webhook-retry-classification.md` · `internal/webhook/dispatcher.go:274-303`
+- **decision-webhook-retry-classification**: Network errors, 408, 429 and 5xx retry on doubling backoff; other 4xx dead-letter at once, and attempts are capped by SCIM_WEBHOOK_MAX_ATTEMPTS → `nodes/decision-webhook-retry-classification.md` · `internal/webhook/dispatcher.go:275-304`
 - **decision-webhook-signed-payload**: Each delivery's HMAC-SHA256 covers the timestamp, delivery id and event type as well as the body, so receivers can reject replays and forged routing → `nodes/decision-webhook-signed-payload.md` · `internal/webhook/signer.go:38-66`
 
 ## Gotchas
@@ -81,10 +81,10 @@ Nodes: 63
 - **gotcha-scim-tenant-path-parsing**: Auth reads the tenant from the raw escaped path before the mux runs; a mismatch with the mux would authenticate as one tenant and route as another → `nodes/gotcha-scim-tenant-path-parsing.md` · `internal/scim/auth.go:99-102`
 - **gotcha-scim-unauthenticated-not-limited**: The per-caller limiter sits behind auth, so a flood of bad tokens is bounded only by the cost of one token lookup per request → `nodes/gotcha-scim-unauthenticated-not-limited.md` · `internal/scim/ratelimit.go:84-88`
 - **gotcha-tenant-migration-needs-empty-tables**: The tenant_id columns are NOT NULL with no default, so existing rows need a real tenant first; the down migration restores global unique indexes that can fail → `nodes/gotcha-tenant-migration-needs-empty-tables.md` · `migrations/000005_multi_tenancy.up.sql:6-13`
-- **gotcha-webhook-lease-covers-batch**: The lease is Poll + Batch×Timeout so a slow batch does not double-POST; each claim burns an attempt, so a crash mid-batch costs one → `nodes/gotcha-webhook-lease-covers-batch.md` · `internal/webhook/dispatcher.go:189-200`
+- **gotcha-webhook-lease-covers-batch**: The lease is Poll + Batch×Timeout so a slow batch does not double-POST; each claim burns an attempt, so a crash mid-batch costs one → `nodes/gotcha-webhook-lease-covers-batch.md` · `internal/webhook/dispatcher.go:189-201`
 
 ## Docs
-- **doc-architecture**: Section map of the architecture document: request path, storage, tenancy, stores, change delivery, admin console, ARIA, logging and shutdown, with the line where each starts → `nodes/doc-architecture.md` · `docs/ARCHITECTURE.md:1-548`
+- **doc-architecture**: Section map of the architecture document: request path, storage, tenancy, stores, change delivery, admin console, ARIA, logging and shutdown, with the line where each starts → `nodes/doc-architecture.md` · `docs/ARCHITECTURE.md:1-554`
 - **doc-contributing**: Contributor guide sections: setup commands, house conventions, non-negotiable security principles and how to submit a change → `nodes/doc-contributing.md` · `CONTRIBUTING.md:1-94`
 - **doc-readme**: Section map of README.md, including the Docker deploy and local-testing blocks, the audit refusal note and the endpoint conflict rules → `nodes/doc-readme.md` · `README.md:5-276`
 
@@ -108,7 +108,7 @@ Nodes: 63
 - 409 → api-scim-errors, gotcha-refused-mutation-audit-best-effort, module-apidocs
 - 413 → api-scim-errors, gotcha-refused-mutation-audit-best-effort, module-console
 - 421 → decision-console-host-allowlist, module-console
-- 429 → api-scim-errors, decision-webhook-retry-classification, module-apidocs
+- 429 → api-scim-errors, component-scim-ratelimit, decision-webhook-retry-classification, module-apidocs
 - 4xx → decision-webhook-retry-classification
 - 500 → api-scim-errors, module-apidocs
 - 5xx → decision-webhook-retry-classification
@@ -180,12 +180,14 @@ Nodes: 63
 - compose → workflow-docker
 - composite index → workflow-migrations
 - concurrency → api-scim-patch, module-store
+- concurrent packages → decision-real-postgres-tests
 - config → api-env-vars
 - configuration → api-env-vars
 - connection pool → gotcha-refused-mutation-audit-best-effort
-- console → architecture-overview, decision-aria-advisory-only, decision-console-host-allowlist, decision-console-separate-listener, decision-console-token-csrf, gotcha-console-docker-bind-address, module-console
+- console → architecture-overview, decision-aria-advisory-only, decision-console-host-allowlist, decision-console-separate-listener, decision-console-token-csrf, decision-credentials-issued-by-cli, gotcha-console-docker-bind-address, module-console
+- console actor → data-model-audit-log
 - console routes → api-console-routes
-- console token → module-console-auth
+- console token → module-console-auth, workflow-docker
 - console-token → command-dev-commands, decision-credentials-issued-by-cli, entrypoint-cmd-scimage-admin-main
 - console_addr → api-env-vars, decision-console-host-allowlist, decision-console-separate-listener, entrypoint-cmd-server-main, gotcha-console-docker-bind-address, module-console
 - console_allowed_hosts → api-env-vars, decision-console-host-allowlist, module-console
@@ -195,6 +197,4 @@ Nodes: 63
 - context → component-scim-request-middleware
 - continuous integration → workflow-ci
 - contributing → doc-contributing
-- contributor guide → doc-contributing
-- conventions → doc-contributing
-- … 336 more keywords (search with `kg.py query`)
+- … 354 more keywords (search with `kg.py query`)

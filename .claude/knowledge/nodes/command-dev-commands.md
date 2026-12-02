@@ -7,7 +7,7 @@ tags: [make, makefile, commands, build, test, lint, vet, format, gofmt, run, mig
 links: [related:architecture-overview, related:workflow-docker, related:workflow-migrations, related:workflow-ci, related:workflow-precommit-hook, related:gotcha-bare-go-test-skips-postgres, related:api-env-vars, related:entrypoint-cmd-aria-main]
 sources: [Makefile:12-17, Makefile:19-24, Makefile:94-96, Makefile:98-105, Makefile:30-82, Makefile:110-154, Makefile:158-170, scripts/with-env.sh:1-21, scripts/migrate.sh:2, CLAUDE.md:34-42, .github/workflows/ci.yml:46-54]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
 - Bare `make` prints the target list; `help` is the default goal → Makefile:19-24

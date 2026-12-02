@@ -6,8 +6,8 @@ summary: Per-request 10s context deadline covering auth and handler, and an opt-
 tags: [timeout, deadline, context, request log, logging, SCIM_REQUEST_TIMEOUT, SCIM_LOG_REQUESTS, debugging, middleware]
 links: [implements:module-scim, related:api-scim-routes, related:gotcha-scim-idp-quirks, related:gotcha-request-body-logging-opt-in, documented_in:doc-architecture]
 sources: [internal/scim/timeout.go:1-43, internal/scim/requestlog.go:1-265, internal/scim/handler.go:93-98, docs/ARCHITECTURE.md:33-52, docs/ARCHITECTURE.md:58-68]
-updated: 2026-11-28
-verified_commit: 4322bf2
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Default request deadline is 10s; it bounds how long one request holds a DB connection → internal/scim/timeout.go:10-15

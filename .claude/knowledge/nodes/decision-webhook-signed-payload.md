@@ -6,8 +6,8 @@ summary: Each delivery's HMAC-SHA256 covers the timestamp, delivery id and event
 tags: [webhook, signature, hmac, sha256, replay, timestamp, signing, verify, X-SCIMage-Signature]
 links: [decided_by:module-webhook, related:module-webhook]
 sources: [internal/webhook/signer.go:38-66, internal/webhook/signer.go:68-95]
-updated: 2026-11-26
-verified_commit: 78e4d28
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Header format is `t=<unix>,v1=<hex>` under X-SCIMage-Signature → internal/webhook/signer.go:16-18, internal/webhook/signer.go:48-51

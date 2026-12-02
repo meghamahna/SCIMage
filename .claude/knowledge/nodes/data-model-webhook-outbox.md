@@ -6,8 +6,8 @@ summary: Transactional outbox of change events, with pending/delivered/dead_lett
 tags: [webhook, outbox, webhook_deliveries, delivery, dead letter, retry, lease, at-least-once, event, dispatcher, replay]
 links: [related:decision-audit-in-transaction, related:module-store, related:gotcha-webhook-lease-covers-batch]
 sources: [migrations/000004_create_webhook_deliveries.up.sql:8-42, migrations/000005_multi_tenancy.up.sql:56, migrations/000011_webhook_delivered_retention.up.sql:1-8, internal/store/outbox.go:24-38, internal/store/outbox.go:77-83, internal/store/outbox.go:105-110, internal/store/outbox.go:179-226, internal/store/outbox.go:276-288, internal/store/outbox.go:343-377]
-updated: 2026-11-26
-verified_commit: 0761c5b
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Table columns: id BIGSERIAL, created_at, event_type, target_id (no FK), payload JSONB, status, attempts, next_attempt_at, last_error, delivered_at, tenant_id → migrations/000004_create_webhook_deliveries.up.sql:8-31, migrations/000005_multi_tenancy.up.sql:56

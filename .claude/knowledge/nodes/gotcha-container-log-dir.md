@@ -6,8 +6,8 @@ summary: The image sets no LOG_DIR, so the default writes a file under relative 
 tags: [gotcha, docker, LOG_DIR, logs, container, stdout, logging, distroless, log file, rotation]
 links: [related:workflow-docker, related:api-env-vars, related:module-logging]
 sources: [Dockerfile:19-28, internal/logging/logging.go:20-24, internal/logging/logging.go:27-29, internal/logging/logging.go:34-50, .env.example:54-58]
-updated: 2026-11-28
-verified_commit: 4322bf2
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Logging default directory is the relative `logs`, used when LOG_DIR is unset → internal/logging/logging.go:20-24,34-36

@@ -5,15 +5,15 @@ title: Environment variables
 summary: Catalogue of env var names grouped by purpose (database, server, console, rate limit, logging, webhooks, ARIA, tooling); names and defaults only; docs/CONFIGURATION.md is the authoritative reference
 tags: [env, environment variables, config, configuration, .env, .env.example, settings, POSTGRES_USER, POSTGRES_PORT, DATABASE_URL, SCIM_ADDR, SCIM_WEBHOOK, CONSOLE_ADDR, CONSOLE_ALLOWED_HOSTS, ARIA_LLM, ARIA_TIMEZONE, TZ, LOG_DIR, flags, defaults]
 links: [related:command-dev-commands, related:workflow-docker, related:module-logging, related:module-webhook, related:module-aria, related:module-console, related:decision-console-host-allowlist, related:gotcha-container-log-dir]
-sources: [docs/CONFIGURATION.md:1-8, docs/CONFIGURATION.md:98-100, docs/CONFIGURATION.md:151-158, docs/CONFIGURATION.md:219-223, docs/CONFIGURATION.md:251-287, .env.example:1-96, docker-compose.yml:10, scripts/with-env.sh:6-19, internal/store/store.go:51-55, internal/store/store.go:63-72, internal/store/store.go:104-113, internal/store/store.go:133-150, .gitignore:2-4, Makefile:161-165]
+sources: [docs/CONFIGURATION.md:1-8, docs/CONFIGURATION.md:98-100, docs/CONFIGURATION.md:151-158, docs/CONFIGURATION.md:219-223, docs/CONFIGURATION.md:251-287, docs/CONFIGURATION.md:341, docs/CONFIGURATION.md:363-365, .env.example:1-96, docker-compose.yml:10, scripts/with-env.sh:6-19, internal/store/store.go:51-55, internal/store/store.go:63-72, internal/store/store.go:104-113, internal/store/store.go:133-150, .gitignore:2-4, Makefile:161-165]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
 - docs/CONFIGURATION.md is the authoritative reference; .env.example is kept in step with it → .env.example:1-3, docs/CONFIGURATION.md:1-4
 - Source file: copy .env.example to .env → .env.example:1-3
 - Secrets come from env only; .env is gitignored, .env.example is the exception → .gitignore:2-4, .env.example:1-3
-- Tenant SCIM tokens are not env vars; they are issued with scimage-admin → .env.example:31-32
+- Tenant SCIM tokens are not env vars; they are issued with scimage-admin or the admin console → .env.example:31-32
 - **Database:** POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, POSTGRES_PORT (compose, migrations, tests) → .env.example:6-9, docs/CONFIGURATION.md:153-158
 - **Database:** POSTGRES_PORT is the host port the Compose Postgres publishes on 127.0.0.1 (default 5432); the container port stays 5432 → docs/CONFIGURATION.md:158, docker-compose.yml:10
 - **Database:** DATABASE_URL is preferred over POSTGRES_* when set → internal/store/store.go:106-111, .env.example:11-13

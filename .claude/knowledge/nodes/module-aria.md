@@ -7,7 +7,7 @@ tags: [aria, audit, audit review, audit risk, bulk deactivation, denial burst, o
 links: [implements:decision-aria-advisory-only, depends_on:data-model-audit-log, depends_on:module-store, related:api-console-routes, related:entrypoint-cmd-aria-main, related:module-console, related:gotcha-aria-partial-review-count]
 sources: [internal/aria/aria.go:1-9, internal/aria/aria.go:21-41, internal/aria/aria.go:43-51, internal/aria/aria.go:84-119, internal/aria/aria.go:129-134, internal/aria/aria.go:182-216, internal/aria/aria.go:224-241, internal/aria/aria.go:275-300, internal/aria/client.go:17-19, internal/aria/client.go:35-64, internal/aria/client.go:73-76, internal/aria/client.go:116-129, internal/aria/prompt.go:14-32, internal/aria/prompt.go:45-74, cmd/aria/main.go:90-109, internal/console/templates/aria.html:31, internal/console/server.go:146, internal/console/handlers.go:725-746]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
 - Split: Go computes every figure (Detect), the LLM only writes prose about the Report → internal/aria/aria.go:1-9

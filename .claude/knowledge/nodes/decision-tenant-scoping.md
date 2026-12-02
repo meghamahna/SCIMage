@@ -6,8 +6,8 @@ summary: Tenants share the same tables; SCIM user and group reads and writes fil
 tags: [decision, tenant, tenancy, multi-tenant, isolation, tenant_id, scoping, cross-tenant, exceptions]
 links: [related:data-model-tenants-tokens, related:data-model-core-users-groups, related:module-store, related:gotcha-tenant-migration-needs-empty-tables]
 sources: [migrations/000005_multi_tenancy.up.sql:1-13, migrations/000005_multi_tenancy.up.sql:44-56, internal/store/user.go:56-58, internal/store/user.go:197-203, internal/store/group.go:145-156, internal/store/tenant.go:32-38, internal/store/audit.go:198-200, internal/store/audit.go:239-245, internal/store/audit.go:249, internal/store/adminaudit.go:57-66, internal/scim/auth.go:109-132, internal/store/outbox.go:192-207, internal/store/outbox.go:280-282]
-updated: 2026-11-27
-verified_commit: 7f7fe4d
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Decision
 - One deployment serves many customers; a tenant is the isolation boundary, scoped by tenant_id rather than separate infrastructure → migrations/000005_multi_tenancy.up.sql:1-4

@@ -7,7 +7,7 @@ tags: [entrypoint, main, server, startup, wiring, listeners, SCIM_ADDR, CONSOLE_
 links: [calls:module-scim, calls:module-console, calls:module-webhook, depends_on:module-store, depends_on:module-logging, depends_on:module-apidocs, decided_by:decision-console-separate-listener, related:gotcha-console-docker-bind-address, related:architecture-overview]
 sources: [cmd/server/main.go:23-23, cmd/server/main.go:26-40, cmd/server/main.go:41-52, cmd/server/main.go:54-76, cmd/server/main.go:77-89, cmd/server/main.go:91-117, cmd/server/main.go:119-137, cmd/server/main.go:139-165, cmd/server/main.go:167-209]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
 - main calls run and exits 1 on error, logging "server stopped" → cmd/server/main.go:77-82

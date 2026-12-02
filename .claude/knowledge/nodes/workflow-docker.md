@@ -3,11 +3,11 @@ id: workflow-docker
 kind: workflow
 title: Docker image and compose stack
 summary: Multi-stage Dockerfile builds a static nonroot scimage binary; docker-compose runs only Postgres 16, published on a configurable 127.0.0.1 port; local-testing docker run joins the compose network
-tags: [docker, dockerfile, docker compose, compose, container, image, build image, distroless, nonroot, postgres container, port, loopback, 127.0.0.1, POSTGRES_PORT, volume, deploy, local testing, docker run, network, env-file, DATABASE_URL]
+tags: [docker, dockerfile, docker compose, compose, container, image, build image, distroless, nonroot, postgres container, port, loopback, 127.0.0.1, POSTGRES_PORT, volume, deploy, local testing, docker run, network, env-file, DATABASE_URL, console token]
 links: [related:command-dev-commands, related:api-env-vars, related:workflow-migrations, related:gotcha-console-docker-bind-address, related:doc-readme, documented_in:doc-readme]
 sources: [Dockerfile:1-28, docker-compose.yml:1-20, Makefile:32-56, scripts/migrate.sh:56-87, scripts/with-env.sh:12-21, README.md:212-257]
-updated: 2026-11-28
-verified_commit: 4322bf2
+updated: 2026-12-01
+verified_commit: 88b3a42
 ---
 ## Facts
 - Build stage uses golang:1.26.11 and downloads modules first, so that layer is cached until go.mod or go.sum change → Dockerfile:2-8
@@ -29,7 +29,7 @@ verified_commit: 4322bf2
 - DATABASE_URL is built from POSTGRES_* values with host `postgres`, port 5432, exported inside the subshell and passed by name with a bare `-e DATABASE_URL` → README.md:240, README.md:244, README.md:252
 - The block runs in a subshell `( ... )`, so the variables loaded from .env by `set -a; source .env` do not stay in the terminal → README.md:238-239, README.md:251
 - `-e CONSOLE_ADDR="0.0.0.0:8090"` with `-p 127.0.0.1:8090:8090` keeps the console loopback-only on the host → README.md:241, README.md:245, README.md:255
-- Console token for the container comes from the host: `make console-token LABEL=...`, since the image has no scimage-admin → README.md:257
+- Console login token for the container comes from the host: `make console-token LABEL=...`, since the image has no scimage-admin → README.md:257
 - The compose stack is local-dev only and publishes Postgres on 127.0.0.1 → README.md:259
 ## Gotchas
 - `--env-file` reads values literally (no quote stripping, no inline comments), unlike scripts/with-env.sh, which loads .env by shell source → README.md:235, scripts/with-env.sh:14-18

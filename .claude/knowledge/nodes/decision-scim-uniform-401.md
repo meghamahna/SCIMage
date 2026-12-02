@@ -6,8 +6,8 @@ summary: Missing, unknown, revoked, expired, wrong-secret and wrong-tenant token
 tags: [decision, 401, auth, uniform, probing, tenants, key id, why, logging]
 links: [documented_in:component-scim-auth, related:module-scim, related:api-scim-errors]
 sources: [internal/scim/auth.go:29-44, internal/scim/auth.go:55-62, internal/scim/auth.go:98-136]
-updated: 2026-11-26
-verified_commit: 0761c5b
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Decision
 - One generic 401 for every rejection reason → internal/scim/auth.go:61-62

@@ -6,8 +6,8 @@ summary: Operator CLI with six groups (tenant, token, console-token, attribute, 
 tags: [entrypoint, main, cli, admin, scimage-admin, subcommands, tenant, token, console-token, attribute, audit, webhook replay, usage, command]
 links: [calls:module-store, calls:module-webhook, depends_on:module-store, related:data-model-tenants-tokens, related:data-model-audit-log, related:architecture-overview]
 sources: [cmd/scimage-admin/main.go:21-61, cmd/scimage-admin/main.go:63-79, cmd/scimage-admin/main.go:85-93, cmd/scimage-admin/main.go:470-476, cmd/scimage-admin/main.go:481-502]
-updated: 2026-11-26
-verified_commit: 78e4d28
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - main → run(os.Args[1:]); any error prints "scimage-admin:" to stderr and exits 1 → cmd/scimage-admin/main.go:21-26

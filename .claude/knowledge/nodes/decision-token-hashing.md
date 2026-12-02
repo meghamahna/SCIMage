@@ -6,8 +6,8 @@ summary: The database holds a non-secret key id and sha256 of a 32-byte random s
 tags: [decision, token, hashing, sha256, bearer, secret, key_id, credential storage, kdf, bcrypt]
 links: [related:data-model-tenants-tokens, related:module-store, related:decision-credentials-issued-by-cli]
 sources: [internal/store/token.go:17-30, internal/store/token.go:62-76, internal/store/token.go:28-31, internal/scim/auth.go:128, migrations/000005_multi_tenancy.up.sql:20-24, migrations/000012_console_tokens.up.sql:8-11, internal/store/consoletoken.go:38-64]
-updated: 2026-11-28
-verified_commit: 924cf37
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Decision
 - A token is `scimage_<keyID>_<secret>`; keyID is the indexable pointer to the row, the secret is never stored → internal/store/token.go:17, internal/store/token.go:44-50

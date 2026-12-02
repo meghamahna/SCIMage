@@ -22,10 +22,12 @@
     "audit",
     "ARIA window",
     "since",
-    "30d"
+    "30d",
+    "issue token",
+    "revoke token"
    ],
    "sources": [
-    "internal/console/server.go:125-153",
+    "internal/console/server.go:125-154",
     "internal/console/handlers.go:47-70",
     "internal/console/handlers.go:201-228",
     "internal/console/handlers.go:429-433",
@@ -69,6 +71,8 @@
     "docs/CONFIGURATION.md:151-158",
     "docs/CONFIGURATION.md:219-223",
     "docs/CONFIGURATION.md:251-287",
+    "docs/CONFIGURATION.md:341",
+    "docs/CONFIGURATION.md:363-365",
     ".env.example:1-96",
     "docker-compose.yml:10",
     "scripts/with-env.sh:6-19",
@@ -175,7 +179,7 @@
     "internal/scim/patch.go:14-413",
     "internal/scim/handler.go:254-328",
     "internal/scim/handler.go:433-466",
-    "internal/store/user.go:288-328",
+    "internal/store/user.go:289-329",
     "internal/store/group.go:362-402",
     "internal/scim/discovery.go:105-117"
    ],
@@ -238,9 +242,10 @@
     "cmd/aria/main.go:24-29",
     "docs/ARCHITECTURE.md:28-52",
     "docs/ARCHITECTURE.md:77-82",
-    "docs/ARCHITECTURE.md:89-134",
-    "docs/ARCHITECTURE.md:259-349",
-    "docs/ARCHITECTURE.md:440-548",
+    "docs/ARCHITECTURE.md:89-102",
+    "docs/ARCHITECTURE.md:114-138",
+    "docs/ARCHITECTURE.md:265-355",
+    "docs/ARCHITECTURE.md:446-554",
     "internal/scim/handler.go:93-98",
     "internal/store/user.go:155-189",
     "internal/webhook/dispatcher.go:82-106",
@@ -321,7 +326,15 @@
    "kind": "module",
    "title": "SCIM extensible attributes (opt-in)",
    "summary": "Off by default; when SCIM_EXTENDED_ATTRIBUTES=1 and a tenant registers names, unknown top-level user attributes are stored in a JSONB blob and merged back on reads",
-   "tags": [],
+   "tags": [
+    "extended attributes",
+    "extensible",
+    "custom attributes",
+    "schema extension",
+    "jsonb",
+    "SCIM_EXTENDED_ATTRIBUTES",
+    "registry"
+   ],
    "sources": [
     "internal/scim/extended.go:12-80",
     "internal/scim/extended.go:146-150",
@@ -337,7 +350,18 @@
    "kind": "module",
    "title": "SCIM per-caller rate limiter",
    "summary": "Token-bucket limiter keyed by tenant and key id, placed after auth; 429 tooMany on excess with one Warn log line; env-tunable",
-   "tags": [],
+   "tags": [
+    "rate limit",
+    "throttle",
+    "token bucket",
+    "429",
+    "tooMany",
+    "Retry-After",
+    "SCIM_RATE_LIMIT",
+    "SCIM_RATE_BURST",
+    "per caller",
+    "DoS"
+   ],
    "sources": [
     "internal/scim/ratelimit.go:1-109",
     "internal/scim/handler.go:93-98"
@@ -373,7 +397,7 @@
    "id": "data-model-audit-log",
    "kind": "data-model",
    "title": "Audit log tables (audit_log and admin_audit_log)",
-   "summary": "Append-only trails for every SCIM mutation and refusal, and every privileged admin action, written inside the mutating transaction",
+   "summary": "Append-only trails for every SCIM mutation and refusal, and every privileged admin action from the CLI or the console, written inside the mutating transaction",
    "tags": [
     "audit",
     "audit_log",
@@ -387,7 +411,8 @@
     "trail",
     "index",
     "tenant",
-    "newest first"
+    "newest first",
+    "console actor"
    ],
    "sources": [
     "migrations/000002_create_audit_log.up.sql:1-28",
@@ -396,10 +421,11 @@
     "migrations/000008_audit_log_resource_type.up.sql:1-6",
     "migrations/000009_audit_log_fault_injection.up.sql:1-17",
     "migrations/000012_console_tokens.up.sql:23-29",
-    "migrations/000013_audit_log_tenant_at.up.sql:6",
+    "migrations/000013_audit_log_tenant_at.up.sql:1-6",
     "internal/store/audit.go:14-99",
     "internal/store/audit.go:163-169",
-    "internal/store/adminaudit.go:9-51"
+    "internal/store/adminaudit.go:9-51",
+    "internal/console/render.go:70-76"
    ],
    "file": ".claude/knowledge/nodes/data-model-audit-log.md"
   },
@@ -429,7 +455,7 @@
     "migrations/000010_extended_attributes.up.sql:11",
     "internal/store/user.go:20-40",
     "internal/store/user.go:170-176",
-    "internal/store/user.go:388-410",
+    "internal/store/user.go:389-411",
     "internal/store/group.go:145-169",
     "internal/store/group.go:189-193",
     "internal/store/group.go:228-234"
@@ -561,8 +587,8 @@
     "migrations/000002_create_audit_log.up.sql:1-4",
     "migrations/000004_create_webhook_deliveries.up.sql:1-7",
     "internal/store/user.go:155-195",
-    "internal/store/user.go:297-327",
-    "internal/store/user.go:335-386",
+    "internal/store/user.go:298-328",
+    "internal/store/user.go:336-387",
     "internal/store/group.go:214-256",
     "internal/store/group.go:366-401",
     "internal/store/audit.go:47-57",
@@ -574,7 +600,7 @@
     "internal/scim/groupstore.go:13-25",
     "internal/scim/handler.go:537-541",
     "internal/scim/handler.go:560-566",
-    "docs/ARCHITECTURE.md:259-266"
+    "docs/ARCHITECTURE.md:265-272"
    ],
    "file": ".claude/knowledge/nodes/decision-audit-in-transaction.md"
   },
@@ -598,10 +624,11 @@
     "why"
    ],
    "sources": [
-    "internal/console/host.go:20-27",
+    "internal/console/host.go:20-42",
     "internal/console/host.go:46-63",
-    "internal/console/host.go:79-126",
-    "internal/console/host.go:156-172",
+    "internal/console/host.go:79-127",
+    "internal/console/host.go:131-157",
+    "internal/console/host.go:159-173",
     "internal/console/server.go:81-86",
     "internal/console/server.go:121-124",
     "internal/console/server.go:153",
@@ -622,12 +649,14 @@
     "loopback",
     "separate port",
     "admin surface",
-    "why"
+    "why",
+    "tenant tokens"
    ],
    "sources": [
     "cmd/server/main.go:54-61",
     "cmd/server/main.go:157-165",
-    "internal/console/server.go:1-16"
+    "internal/console/server.go:1-16",
+    "internal/console/server.go:140-142"
    ],
    "file": ".claude/knowledge/nodes/decision-console-separate-listener.md"
   },
@@ -660,8 +689,8 @@
   {
    "id": "decision-credentials-issued-by-cli",
    "kind": "decision",
-   "title": "Tenant and console credentials are issued by the CLI, never over HTTP",
-   "summary": "No network endpoint can create a SCIM token or console token; scimage-admin writes them straight to Postgres and audits the action",
+   "title": "Credentials are issued by the CLI or the opt-in console, never by the SCIM listener",
+   "summary": "The SCIM listener has no credential endpoint; scimage-admin issues tenant and console tokens, the console issues tenant tokens only, and only the CLI issues console login tokens",
    "tags": [
     "decision",
     "token",
@@ -669,13 +698,16 @@
     "cli",
     "scimage-admin",
     "console-token",
+    "console",
     "attack-surface",
     "admin-audit",
     "why"
    ],
    "sources": [
-    "docs/ARCHITECTURE.md:140-152",
+    "docs/ARCHITECTURE.md:144-150",
+    "docs/ARCHITECTURE.md:152-160",
     "internal/console/server.go:8-12",
+    "internal/console/server.go:140-142",
     "cmd/scimage-admin/main.go:81-93",
     "cmd/scimage-admin/main.go:141-226",
     "cmd/scimage-admin/main.go:229-302"
@@ -686,7 +718,7 @@
    "id": "decision-real-postgres-tests",
    "kind": "decision",
    "title": "Tests run against real Postgres, never a mock",
-   "summary": "Store and handler integration tests hit the compose or CI Postgres; isolation comes from per-test tenants, not from mocks or serial packages",
+   "summary": "Store and handler integration tests hit the compose or CI Postgres; isolation comes from per-test tenants, not from mocks; make test runs packages concurrently, CI and pre-commit run them serially",
    "tags": [
     "decision",
     "testing",
@@ -697,13 +729,14 @@
     "integration test",
     "ci",
     "make test",
-    "-p 1"
+    "-p 1",
+    "concurrent packages",
+    "pre-commit"
    ],
    "sources": [
-    "Makefile:86-93",
-    ".github/workflows/ci.yml:12-14",
+    "Makefile:86-96",
     ".github/workflows/ci.yml:65-67",
-    ".githooks/pre-commit:40-41"
+    ".githooks/pre-commit:40-42"
    ],
    "file": ".claude/knowledge/nodes/decision-real-postgres-tests.md"
   },
@@ -738,7 +771,16 @@
    "kind": "decision",
    "title": "Refuse unsupported SCIM filters instead of approximating",
    "summary": "Only equality on reconciliation keys is accepted; any other filter is a 400 so a client never acts on the wrong set",
-   "tags": [],
+   "tags": [
+    "decision",
+    "filter",
+    "strict",
+    "eq",
+    "invalidFilter",
+    "reconciliation",
+    "why",
+    "trade-off"
+   ],
    "sources": [
     "internal/scim/filter.go:11-18",
     "internal/scim/handler.go:148-155",
@@ -789,7 +831,7 @@
    ],
    "sources": [
     "docs/ARCHITECTURE.md:55-56",
-    "docs/ARCHITECTURE.md:513-514",
+    "docs/ARCHITECTURE.md:519-520",
     "scripts/migrate.sh:1-2"
    ],
    "file": ".claude/knowledge/nodes/decision-stdlib-and-raw-sql.md"
@@ -875,7 +917,7 @@
    ],
    "sources": [
     "docs/ARCHITECTURE.md:96-97",
-    "internal/store/user.go:385-402",
+    "internal/store/user.go:386-403",
     "internal/store/group.go:457",
     "internal/scim/handler.go:328-329",
     "internal/scim/handler.go:468-470"
@@ -901,9 +943,9 @@
     "replay"
    ],
    "sources": [
-    "internal/webhook/dispatcher.go:274-303",
-    "internal/webhook/dispatcher.go:305-342",
-    "internal/webhook/dispatcher.go:358-386"
+    "internal/webhook/dispatcher.go:275-304",
+    "internal/webhook/dispatcher.go:306-343",
+    "internal/webhook/dispatcher.go:359-387"
    ],
    "file": ".claude/knowledge/nodes/decision-webhook-retry-classification.md"
   },
@@ -948,7 +990,7 @@
     "design doc"
    ],
    "sources": [
-    "docs/ARCHITECTURE.md:1-548"
+    "docs/ARCHITECTURE.md:1-554"
    ],
    "file": ".claude/knowledge/nodes/doc-architecture.md"
   },
@@ -1130,11 +1172,11 @@
     "docs/ARCHITECTURE.md:31",
     "docs/ARCHITECTURE.md:94-100",
     "docs/ARCHITECTURE.md:110-129",
-    "docs/ARCHITECTURE.md:145-152",
-    "docs/ARCHITECTURE.md:259-262",
-    "docs/ARCHITECTURE.md:287-289",
-    "docs/ARCHITECTURE.md:305-318",
-    "docs/ARCHITECTURE.md:511-521",
+    "docs/ARCHITECTURE.md:152-158",
+    "docs/ARCHITECTURE.md:265-268",
+    "docs/ARCHITECTURE.md:293-295",
+    "docs/ARCHITECTURE.md:311-324",
+    "docs/ARCHITECTURE.md:517-527",
     "docs/OKTA.md:1",
     "docs/OKTA.md:65-67",
     "docs/MS-ENTRA.md:3",
@@ -1188,8 +1230,8 @@
    ],
    "sources": [
     "internal/store/store_test.go:21-24",
-    "internal/scim/handler_test.go:44-48",
-    "internal/scim/handler_test.go:117-118",
+    "internal/scim/handler_test.go:44-49",
+    "internal/scim/handler_test.go:114-119",
     "Makefile:94-96",
     "scripts/with-env.sh:12-19",
     "internal/store/store.go:106-113"
@@ -1219,7 +1261,8 @@
     "README.md:245",
     "README.md:255",
     "cmd/server/main.go:54-57",
-    "internal/console/host.go:21-27"
+    "internal/console/host.go:21",
+    "internal/console/host.go:23-28"
    ],
    "file": ".claude/knowledge/nodes/gotcha-console-docker-bind-address.md"
   },
@@ -1272,13 +1315,12 @@
    ],
    "sources": [
     "internal/store/audit.go:110-139",
-    "internal/store/user.go:170-175",
-    "internal/store/user.go:180-181",
-    "internal/store/user.go:271",
-    "internal/store/user.go:307",
-    "internal/store/user.go:315",
-    "internal/store/user.go:365-370",
-    "internal/store/user.go:406",
+    "internal/store/user.go:170-181",
+    "internal/store/user.go:272",
+    "internal/store/user.go:308",
+    "internal/store/user.go:316",
+    "internal/store/user.go:366-371",
+    "internal/store/user.go:407",
     "internal/store/group.go:228-240",
     "internal/store/group.go:344",
     "internal/store/group.go:376",
@@ -1314,8 +1356,8 @@
     "internal/scim/requestlog.go:98-161",
     "internal/scim/requestlog.go:167-253",
     "internal/scim/handler.go:93-98",
-    "docs/CONFIGURATION.md:102-115",
-    "docs/ARCHITECTURE.md:532-537"
+    "docs/CONFIGURATION.md:100-115",
+    "docs/ARCHITECTURE.md:538-544"
    ],
    "file": ".claude/knowledge/nodes/gotcha-request-body-logging-opt-in.md"
   },
@@ -1405,8 +1447,8 @@
     "batch"
    ],
    "sources": [
-    "internal/webhook/dispatcher.go:189-200",
-    "internal/webhook/dispatcher.go:254-265",
+    "internal/webhook/dispatcher.go:189-201",
+    "internal/webhook/dispatcher.go:255-266",
     "internal/store/outbox.go:77-83",
     "internal/store/outbox.go:189-198",
     "internal/webhook/signer.go:20-22"
@@ -1550,11 +1592,12 @@
     "host check"
    ],
    "sources": [
-    "internal/console/auth.go:1-126",
-    "internal/console/csrf.go:1-128",
+    "internal/console/auth.go:24-121",
+    "internal/console/csrf.go:18-113",
     "internal/console/handlers.go:866-896",
     "internal/console/server.go:121-124",
-    "docs/ARCHITECTURE.md:475-489"
+    "internal/console/server.go:148-151",
+    "docs/ARCHITECTURE.md:481-495"
    ],
    "file": ".claude/knowledge/nodes/module-console-auth.md"
   },
@@ -1580,14 +1623,16 @@
     "ARIA",
     "webhooks",
     "CSP",
-    "security headers"
+    "security headers",
+    "tenant tokens",
+    "issue token"
    ],
    "sources": [
     "internal/console/server.go:1-16",
-    "internal/console/server.go:35-63",
-    "internal/console/server.go:64-112",
-    "internal/console/server.go:121-176",
-    "internal/console/host.go:164-172",
+    "internal/console/server.go:31-60",
+    "internal/console/server.go:65-108",
+    "internal/console/server.go:121-178",
+    "internal/console/host.go:164-173",
     "internal/console/render.go:38-43",
     "internal/console/render.go:70-76",
     "internal/console/static.go:12-32",
@@ -1599,7 +1644,7 @@
     "cmd/server/main.go:36-40",
     "cmd/server/main.go:54-76",
     "cmd/server/main.go:157-165",
-    "docs/ARCHITECTURE.md:442-498"
+    "docs/ARCHITECTURE.md:446-505"
    ],
    "file": ".claude/knowledge/nodes/module-console.md"
   },
@@ -1706,8 +1751,8 @@
    "sources": [
     "internal/webhook/dispatcher.go:21-30",
     "internal/webhook/dispatcher.go:74-126",
-    "internal/webhook/dispatcher.go:204-234",
-    "internal/webhook/dispatcher.go:254-303",
+    "internal/webhook/dispatcher.go:205-235",
+    "internal/webhook/dispatcher.go:255-304",
     "internal/webhook/signer.go:16-26",
     "internal/webhook/status.go:14-44"
    ],
@@ -1762,7 +1807,8 @@
     "docker run",
     "network",
     "env-file",
-    "DATABASE_URL"
+    "DATABASE_URL",
+    "console token"
    ],
    "sources": [
     "Dockerfile:1-28",
@@ -1802,7 +1848,7 @@
     "migrations/000009_audit_log_fault_injection.up.sql:6-17",
     "Makefile:73-82",
     "scripts/migrate.sh:1-2",
-    "docs/ARCHITECTURE.md:104-107"
+    "docs/ARCHITECTURE.md:104-111"
    ],
    "file": ".claude/knowledge/nodes/workflow-migrations.md"
   },
@@ -1847,6 +1893,11 @@
   {
    "from": "api-console-routes",
    "to": "decision-console-host-allowlist",
+   "type": "related"
+  },
+  {
+   "from": "api-console-routes",
+   "to": "decision-credentials-issued-by-cli",
    "type": "related"
   },
   {
@@ -2276,6 +2327,11 @@
   },
   {
    "from": "data-model-audit-log",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "data-model-audit-log",
    "to": "gotcha-refused-mutation-audit-best-effort",
    "type": "related"
   },
@@ -2465,8 +2521,33 @@
    "type": "related"
   },
   {
+   "from": "decision-console-separate-listener",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-token-csrf",
+   "to": "module-console-auth",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-token-csrf",
+   "to": "module-console",
+   "type": "related"
+  },
+  {
+   "from": "decision-console-token-csrf",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "related"
+  },
+  {
    "from": "decision-credentials-issued-by-cli",
    "to": "entrypoint-cmd-scimage-admin-main",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "module-console",
    "type": "related"
   },
   {
@@ -2487,6 +2568,11 @@
   {
    "from": "decision-credentials-issued-by-cli",
    "to": "decision-scim-uniform-401",
+   "type": "related"
+  },
+  {
+   "from": "decision-credentials-issued-by-cli",
+   "to": "decision-console-separate-listener",
    "type": "related"
   },
   {
@@ -2512,6 +2598,11 @@
   {
    "from": "decision-real-postgres-tests",
    "to": "data-model-tenants-tokens",
+   "type": "related"
+  },
+  {
+   "from": "decision-real-postgres-tests",
+   "to": "workflow-precommit-hook",
    "type": "related"
   },
   {
@@ -2702,6 +2793,11 @@
   {
    "from": "doc-architecture",
    "to": "module-aria",
+   "type": "related"
+  },
+  {
+   "from": "doc-architecture",
+   "to": "decision-credentials-issued-by-cli",
    "type": "related"
   },
   {
@@ -3221,6 +3317,11 @@
   },
   {
    "from": "module-console-auth",
+   "to": "decision-credentials-issued-by-cli",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console-auth",
    "to": "doc-architecture",
    "type": "documented_in"
   },
@@ -3257,6 +3358,11 @@
   {
    "from": "module-console",
    "to": "decision-console-host-allowlist",
+   "type": "decided_by"
+  },
+  {
+   "from": "module-console",
+   "to": "decision-credentials-issued-by-cli",
    "type": "decided_by"
   },
   {

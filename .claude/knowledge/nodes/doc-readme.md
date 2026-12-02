@@ -6,8 +6,8 @@ summary: Section map of README.md, including the Docker deploy and local-testing
 tags: [docs, readme, sections, docker, deploy, local testing, endpoints, externalId, audit, denied, change delivery, getting started, migrate]
 links: [related:architecture-overview, related:workflow-docker, related:api-scim-errors, related:gotcha-console-docker-bind-address, related:module-apidocs, documented_in:doc-architecture]
 sources: [README.md:5-276]
-updated: 2026-11-28
-verified_commit: 4322bf2
+updated: 2026-12-01
+verified_commit: 88b3a42
 ---
 ## Facts
 - Tagline: SCIM 2.0 provisioning server with signed change delivery and an AI-advisory audit trail → README.md:5

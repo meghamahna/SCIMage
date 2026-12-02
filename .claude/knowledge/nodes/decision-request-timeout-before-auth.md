@@ -6,8 +6,8 @@ summary: The timeout sits outside auth so the token lookup (a DB call) is bounde
 tags: [decision, timeout, rate limit, ratelimit, auth, middleware, dos, token bucket, why, order]
 links: [related:module-scim, related:component-scim-ratelimit, related:component-scim-auth, related:gotcha-scim-unauthenticated-not-limited, documented_in:doc-architecture]
 sources: [docs/ARCHITECTURE.md:33-52, docs/ARCHITECTURE.md:58-75, internal/scim/handler.go:93-98, internal/scim/timeout.go:15-22, internal/scim/ratelimit.go:96]
-updated: 2026-11-28
-verified_commit: 4322bf2
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Decision
 - Middleware order: request logging (outermost), request timeout, auth, body capture, rate limiter, router → docs/ARCHITECTURE.md:33-52

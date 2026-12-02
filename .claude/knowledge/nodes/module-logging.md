@@ -7,7 +7,7 @@ tags: [logging, logs, slog, json logs, LOG_DIR, LOG_LEVEL, log file, operational
 links: [related:module-console-auth, related:gotcha-request-body-logging-opt-in, depends_on:entrypoint-cmd-server-main]
 sources: [internal/logging/logging.go:1-74, cmd/server/main.go:84-89]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
 - Setup() configures the default slog logger; called first in cmd/server run() → internal/logging/logging.go:26-28, cmd/server/main.go:85-86

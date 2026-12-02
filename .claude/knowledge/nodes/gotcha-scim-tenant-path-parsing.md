@@ -6,8 +6,8 @@ summary: Auth reads the tenant from the raw escaped path before the mux runs; a 
 tags: []
 links: [related:component-scim-auth, related:api-scim-routes, related:decision-tenant-scoping]
 sources: [internal/scim/auth.go:99-102, internal/scim/auth.go:132-133, internal/scim/auth.go:150-165, internal/scim/handler.go:60-70]
-updated: 2026-11-28
-verified_commit: 924cf37
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Auth runs before the mux, so r.PathValue("tenantID") is empty there; auth parses the path itself → internal/scim/auth.go:99-102

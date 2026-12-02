@@ -6,8 +6,8 @@ summary: Per-tenant bearer token middleware; constant-time secret compare; unifo
 tags: [auth, bearer, token, middleware, 401, constant time, tenant, key id, scimage, login, logging]
 links: [implements:module-scim, related:api-scim-routes, related:decision-scim-uniform-401, related:gotcha-scim-tenant-path-parsing, related:component-scim-ratelimit, related:data-model-tenants-tokens]
 sources: [internal/scim/auth.go:20-31, internal/scim/auth.go:45-63, internal/scim/auth.go:98-136, internal/scim/auth.go:150-175, internal/scim/userstore.go:38-41]
-updated: 2026-11-26
-verified_commit: 0761c5b
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Auth is applied inside Routes(), not by the caller, so no route can be mounted without it → internal/scim/handler.go:94-98, internal/scim/auth.go:45-53

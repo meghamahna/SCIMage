@@ -6,8 +6,8 @@ summary: Go structs for SCIM User, Group, Member, ListResponse, Error and the le
 tags: [model, data model, scim user, scim group, schema, mapper, json, Bool, ListResponse, RFC 7643, store mapping]
 links: [implements:module-scim, depends_on:api-scim-errors, related:gotcha-scim-idp-quirks, related:component-scim-extended-attributes]
 sources: [internal/scim/models.go:10-125, internal/scim/mapper.go:11-116]
-updated: 2026-11-26
-verified_commit: 0761c5b
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Schema URNs for User, Group, ListResponse and Error; responses use application/scim+json → internal/scim/models.go:10-17

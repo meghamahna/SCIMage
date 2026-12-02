@@ -7,7 +7,7 @@ tags: [pre-commit, git hook, githooks, hooks-install, secrets, secret scan, gofm
 links: [related:command-dev-commands, related:workflow-ci, related:gotcha-bare-go-test-skips-postgres]
 sources: [.githooks/pre-commit:1-57, scripts/check-staged-secrets.sh:8-86, Makefile:169-170]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
 - Activate once per clone with `make hooks-install`, which sets core.hooksPath to .githooks; git clone does not carry it → Makefile:169-170, .githooks/pre-commit:4

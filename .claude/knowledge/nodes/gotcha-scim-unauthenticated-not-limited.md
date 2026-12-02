@@ -6,8 +6,8 @@ summary: The per-caller limiter sits behind auth, so a flood of bad tokens is bo
 tags: []
 links: [related:component-scim-ratelimit, related:component-scim-auth, related:decision-scim-uniform-401]
 sources: [internal/scim/ratelimit.go:84-88, internal/scim/handler.go:93-98, internal/scim/auth.go:98-117]
-updated: 2026-11-28
-verified_commit: 924cf37
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - The limiter is after requireToken, so rejected requests never reach it → internal/scim/handler.go:93-98

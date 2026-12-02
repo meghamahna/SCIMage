@@ -3,18 +3,18 @@ id: api-console-routes
 kind: api
 title: Console HTTP routes (/console)
 summary: Read pages under GET /console/*, mutations under POST /console/* with CSRF; all but static need a console token and an allowlisted Host
-tags: [routes, endpoints, api, console routes, pages, replay, narrate, aria, webhooks, tenants, tokens, attributes, audit, ARIA window, since, 30d]
-links: [implements:module-console, depends_on:module-console-auth, related:decision-console-host-allowlist]
-sources: [internal/console/server.go:125-153, internal/console/handlers.go:47-70, internal/console/handlers.go:201-228, internal/console/handlers.go:429-433, internal/console/handlers.go:524-541, internal/console/handlers.go:596-622, internal/console/handlers.go:725-770, internal/console/handlers.go:900-920]
+tags: [routes, endpoints, api, console routes, pages, replay, narrate, aria, webhooks, tenants, tokens, attributes, audit, ARIA window, since, 30d, issue token, revoke token]
+links: [implements:module-console, depends_on:module-console-auth, related:decision-console-host-allowlist, related:decision-credentials-issued-by-cli]
+sources: [internal/console/server.go:125-154, internal/console/handlers.go:47-70, internal/console/handlers.go:201-228, internal/console/handlers.go:429-433, internal/console/handlers.go:524-541, internal/console/handlers.go:596-622, internal/console/handlers.go:725-770, internal/console/handlers.go:900-920]
 updated: 2026-12-01
-verified_commit: cada4c8
+verified_commit: 721745d
 ---
 ## Facts
-- Read pages (GET): /console, /console/tenants, /console/tokens, /console/attributes → internal/console/server.go:129-133
+- Read pages (GET): /console, /console/tenants, /console/tokens, /console/attributes → internal/console/server.go:129-132
 - Read pages (GET): /console/webhooks, /console/webhooks/delivery-status, /console/audit → internal/console/server.go:133-135
 - Read pages (GET): /console/admin-audit, /console/aria → internal/console/server.go:136-137
 - Mutations (POST): /console/tenants (create tenant) → internal/console/server.go:140
-- Mutations (POST): /console/tokens/issue and /console/tokens/revoke → internal/console/server.go:141-142
+- Mutations (POST): /console/tokens/issue and /console/tokens/revoke (tenant SCIM tokens only; console login tokens have no route) → internal/console/server.go:141-142
 - Mutations (POST): /console/attributes/register and /console/attributes/unregister → internal/console/server.go:143-144
 - Mutations (POST): /console/webhooks/replay (dead-letter replay) → internal/console/server.go:145
 - Mutations (POST): /console/aria/narrate (LLM briefing; fragment when X-Requested-With is set) → internal/console/server.go:146, internal/console/handlers.go:725-746

@@ -6,8 +6,8 @@ summary: Tenant isolation root, hashed per-tenant bearer tokens, a system-wide c
 tags: [tenant, tenants, scim_tokens, token, bearer, sha256, key_id, console_tokens, tenant_attributes, extensible attributes, revoke, rotation]
 links: [related:decision-token-hashing, related:decision-tenant-scoping, related:module-store, related:data-model-core-users-groups, related:data-model-audit-log]
 sources: [migrations/000005_multi_tenancy.up.sql:1-38, migrations/000006_admin_governance.up.sql:1-15, migrations/000010_extended_attributes.up.sql:14-25, migrations/000012_console_tokens.up.sql:1-21, internal/store/tenant.go:32-51, internal/store/token.go:17-30, internal/store/token.go:50-58, internal/store/token.go:67-77, internal/store/token.go:159-189, internal/store/consoletoken.go:18-24, internal/store/consoletoken.go:35-48, internal/store/consoletoken.go:54-84, internal/store/attribute.go:27-44]
-updated: 2026-11-26
-verified_commit: b8c7070
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - `tenants`: id TEXT (app-generated, not a UUID), name, created_at, created_by (nullable) → migrations/000005_multi_tenancy.up.sql:15-19

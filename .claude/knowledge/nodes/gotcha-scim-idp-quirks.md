@@ -6,8 +6,8 @@ summary: Entra sends string booleans and capitalised ops; unknown attributes are
 tags: []
 links: [related:model-scim-resources, related:api-scim-patch, related:api-scim-errors]
 sources: [internal/scim/models.go:20-47, internal/scim/models.go:71-73, internal/scim/models.go:99-108, internal/scim/patch.go:48-50, internal/scim/handler.go:573-575, internal/scim/handler.go:193]
-updated: 2026-11-28
-verified_commit: 924cf37
+updated: 2026-12-01
+verified_commit: 721745d
 ---
 ## Facts
 - Bool accepts "true" as a string because Entra sends emails[].primary that way; a plain bool would fail every Entra create → internal/scim/models.go:20-26, internal/scim/models.go:73
